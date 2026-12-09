@@ -981,6 +981,12 @@ document.querySelector('.cat-nav').addEventListener('click',event=>{
  if(field.value && event.target.closest('.cat-btn')){field.value='';filter();}
 },true);
 })();
-</script></body>
+</script><script>
+if (window === window.top && new URLSearchParams(window.location.search).get('modo') !== 'comandas') {
+  PointBreakFirebase.quandoAdmin(() => window.location.replace('./pointbreak-admin.html'));
+}
+</script>
+</body>
 </html>
+
 

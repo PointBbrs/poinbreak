@@ -3,7 +3,7 @@
   "name": "Point Break - Comandas",
   "short_name": "PB Comandas",
   "lang": "pt-BR",
-  "start_url": "./index.html",
+  "start_url": "./index.html?modo=comandas",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f6f1e9",

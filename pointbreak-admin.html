@@ -325,6 +325,7 @@ return {drawToCanvas:drawQRtoCanvas};
 <meta name="application-name" content="PB Admin">
 <link rel="stylesheet" href="./pointbreak-brand.css">
 <link rel="stylesheet" href="./pointbreak-acesso.css">
+<link rel="stylesheet" href="./pointbreak-painel.css">
 </head>
 <body class="pb-admin">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -348,6 +349,7 @@ return {drawToCanvas:drawQRtoCanvas};
 <div class="admin-screen" id="admin-screen">
 
   <div class="adm-header">
+    <button type="button" id="pb-menu-toggle" class="pb-menu-toggle" aria-controls="pb-workspace-nav" aria-expanded="false">Menu</button>
     <img class="adm-logo" id="adm-logo" src="./pointbreak-logo.png" alt="Point Break">
     <div class="adm-title">
       <h1>Painel Admin</h1>
@@ -362,13 +364,23 @@ return {drawToCanvas:drawQRtoCanvas};
     <div class="status-clock" id="clock">00:00</div>
   </div>
 
-  <div class="adm-main">
+  <div class="pb-workspace">
+    <nav id="pb-workspace-nav" class="pb-workspace-nav" aria-label="Navegação administrativa">
+      <a href="#painel" data-pb-view="painel" aria-current="page">Painel</a>
+      <a href="#comandas" data-pb-view="comandas">Comandas</a>
+      <a href="#cozinha" data-pb-view="cozinha">Cozinha</a>
+      <a href="#cardapio" data-pb-view="cardapio">Cardápio do cliente</a>
+    </nav>
+    <button type="button" class="pb-menu-shade" id="pb-menu-shade" aria-label="Fechar menu" tabindex="-1" hidden></button>
+    <main class="pb-workspace-main">
+      <section class="pb-workspace-panel" id="pb-view-painel" aria-label="Painel">
+        <div class="adm-main">
 
     <!-- APPS -->
     <div class="adm-section">
       <div class="adm-section-title">🚀 Sistemas</div>
 
-      <a class="app-card gold" href="./index.html" target="_blank">
+      <a class="app-card gold" href="#comandas">
         <div class="app-icon gold">📋</div>
         <div class="app-info">
           <div class="app-name">Cardápio Interno</div>
@@ -378,7 +390,7 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="app-arrow">→</div>
       </a>
 
-      <a class="app-card green" href="./pointbreak-cozinha.html" target="_blank">
+      <a class="app-card green" href="#cozinha">
         <div class="app-icon green">👨‍🍳</div>
         <div class="app-info">
           <div class="app-name">Painel da Cozinha</div>
@@ -388,7 +400,7 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="app-arrow">→</div>
       </a>
 
-      <a class="app-card blue" href="./pointbreak-cliente.html" target="_blank">
+      <a class="app-card blue" href="#cardapio">
         <div class="app-icon blue">📱</div>
         <div class="app-info">
           <div class="app-name">Cardápio do Cliente</div>
@@ -464,6 +476,18 @@ return {drawToCanvas:drawQRtoCanvas};
 
 </div>
 
+        </div>
+      </section>
+      <section class="pb-workspace-panel pb-frame-panel" id="pb-view-comandas" aria-label="Comandas" hidden>
+        <iframe title="Comandas" data-src="./index.html?modo=comandas"></iframe>
+      </section>
+      <section class="pb-workspace-panel pb-frame-panel" id="pb-view-cozinha" aria-label="Cozinha" hidden>
+        <iframe title="Cozinha" data-src="./pointbreak-cozinha.html"></iframe>
+      </section>
+      <section class="pb-workspace-panel pb-frame-panel" id="pb-view-cardapio" aria-label="Cardápio do cliente" hidden>
+        <iframe title="Cardápio do cliente" data-src="./pointbreak-cliente.html"></iframe>
+      </section>
+    </main>
   </div>
 </div>
 
@@ -481,7 +505,7 @@ return {drawToCanvas:drawQRtoCanvas};
 <script>
 // ── LINKS ──
 const LINKS = {
-  cardapio: 'https://pointbbrs.github.io/poinbreak/',
+  cardapio: 'https://pointbbrs.github.io/poinbreak/index.html?modo=comandas',
   cozinha:  'https://pointbbrs.github.io/poinbreak/pointbreak-cozinha.html',
   cliente:  'https://pointbbrs.github.io/poinbreak/pointbreak-cliente.html',
 };
@@ -609,7 +633,9 @@ PointBreakFirebase.quandoAdmin(() => {
 });
 </script>
 
+<script src="./pointbreak-painel.js"></script>
 </body>
 </html>
+
 
 
