@@ -16,7 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261209-6"></script>
+<script src="./pointbreak-cardapio.js?v=20261209-7"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -290,18 +290,10 @@ select.form-input option{background:var(--card)}
         <div id="delivery-fields" style="display:none">
           <div class="form-row2">
             <div><label class="form-label">Endereço <span class="req">*</span></label><input type="text" id="f-end" class="form-input" placeholder="Rua, número"></div>
-            <div><label class="form-label">Bairro <span class="req">*</span></label><input type="text" id="f-bairro" class="form-input" placeholder="Bairro"></div>
+            <div><label class="form-label">Bairro <span class="req">*</span></label><input type="text" id="f-bairro" class="form-input" placeholder="Bairro" list="lista-bairros" autocomplete="off" oninput="bairroDigitado()"><datalist id="lista-bairros"></datalist></div>
           </div>
           <label class="form-label">Frete <span class="req">*</span></label>
-          <div class="frete-opts">
-            <button class="frete-opt" onclick="setFrete(this,0)">Grátis</button>
-            <button class="frete-opt" onclick="setFrete(this,5)">R$5</button>
-            <button class="frete-opt" onclick="setFrete(this,7)">R$7</button>
-            <button class="frete-opt" onclick="setFrete(this,10)">R$10</button>
-            <button class="frete-opt" onclick="setFrete(this,20)">R$20</button>
-            <button class="frete-opt" onclick="setFrete(this,30)">R$30</button>
-            <button class="frete-opt" onclick="setFrete(this,-1)">Outro</button>
-          </div>
+          <div class="frete-opts" id="frete-opts"></div>
           <div id="frete-custom" style="display:none">
             <label class="form-label">Valor</label>
             <input type="number" id="f-frete" class="form-input" placeholder="0,00" min="0" step="0.5" oninput="updFreteCustom()">
@@ -550,7 +542,7 @@ if (window.PB_CARDAPIO && window.PointBreakFirebase) {
 function abrirPers(itemId, editUid) {
   var item = findItem(itemId);
   if (!item) return;
-  var isBeb = itemId.startsWith('beb');
+  var isBeb = itemId.startsWith('beb') || item.cat === 'bebidas';
   var isAcai = !!item.isAcai;
   if (editUid) {
     var e = cart.find(function(x){ return x.uid === editUid; });
@@ -601,7 +593,7 @@ function abrirPers(itemId, editUid) {
         }).join('') + '</div></div>';
     }
   }
-  html += '<div class="pers-sec"><div class="pers-lbl">📝 Observação</div>' +
+  if (!isBeb) html += '<div class="pers-sec"><div class="pers-lbl">📝 Observação</div>' +
     '<textarea class="pers-obs" rows="2" placeholder="Ex: sem cebola..." oninput="persState.obs=this.value">' + persState.obs + '</textarea></div>';
   document.getElementById('pers-body').innerHTML = html;
   document.getElementById('ov-pers').classList.add('show');
@@ -834,6 +826,32 @@ function setFrete(btn, val) {
   if (val!==-1) { freteVal=val; freteSet=true; } else { freteSet=false; }
   renderResumo();
 }
+/* Botões de frete e lista de bairros vêm da tabela do Painel Admin (Catálogo > Frete). */
+var BAIRROS_FRETE = [];
+function fmtFrete(v) { return 'R$' + (v % 1 ? v.toFixed(2).replace('.', ',') : v); }
+function montarFrete(faixas, bairros) {
+  BAIRROS_FRETE = bairros || [];
+  var vals = [];
+  (faixas || []).forEach(function(f){ if (f.valor > 0 && vals.indexOf(f.valor) < 0) vals.push(f.valor); });
+  vals.sort(function(a,b){ return a-b; });
+  var sel = freteSet && entrega==='delivery' ? freteVal : null;
+  var custom = document.getElementById('frete-custom').style.display === 'block';
+  var h = '<button class="frete-opt' + (sel===0&&!custom?' on':'') + '" onclick="setFrete(this,0)">Grátis</button>';
+  vals.forEach(function(v){ h += '<button class="frete-opt' + (sel===v&&!custom?' on':'') + '" data-v="' + v + '" onclick="setFrete(this,' + v + ')">' + fmtFrete(v) + '</button>'; });
+  h += '<button class="frete-opt' + (custom?' on':'') + '" onclick="setFrete(this,-1)">Outro</button>';
+  document.getElementById('frete-opts').innerHTML = h;
+  document.getElementById('lista-bairros').innerHTML = BAIRROS_FRETE.map(function(b){
+    return '<option value="' + String(b.nome).replace(/"/g,'&quot;') + '">Frete ' + fmtFrete(b.valor) + '</option>'; }).join('');
+}
+function bairroDigitado() {
+  var n = document.getElementById('f-bairro').value.trim().toLowerCase();
+  var b = BAIRROS_FRETE.find(function(x){ return x.nome.toLowerCase() === n; });
+  if (!b) return;
+  var btn = document.querySelector('#frete-opts [data-v="' + b.valor + '"]');
+  if (btn) setFrete(btn, b.valor);
+}
+if (window.PB_CARDAPIO && PB_CARDAPIO.ouvirFrete) PB_CARDAPIO.ouvirFrete(window.PointBreakFirebase ? PointBreakFirebase.database : null, montarFrete);
+else montarFrete([{valor:5},{valor:7},{valor:10},{valor:20},{valor:30}], []);
 function updFreteCustom() {
   var v = parseFloat(document.getElementById('f-frete').value);
   freteVal = isNaN(v)?0:v; freteSet = !isNaN(v)&&v>=0; renderResumo();

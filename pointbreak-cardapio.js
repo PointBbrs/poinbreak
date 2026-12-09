@@ -156,9 +156,14 @@ const LOJA={nome:'Point Break',whatsapp:'5551998475100',whatsappTexto:'(51) 9984
   instagram:'@pointbreaklanches',pix:'40.289.508.0001-76',pixTipo:'CNPJ',
   site:'pointbbrs.github.io/poinbreak/pointbreak-cliente.html'};
 
-const vistos=new Set();
-const BAIRROS=FRETE_TABLE.flatMap(f=>f.bairros.map(b=>({nome:b,valor:f.valor})))
-  .filter(b=>{const k=b.nome.toLowerCase().trim();if(vistos.has(k))return false;vistos.add(k);return true;});
+/* Frete por bairro: a tabela de verdade fica no Firebase em /cardapio/frete/faixas
+   (editada no Painel Admin > Catálogo > Frete). FRETE_TABLE acima é só a tabela inicial. */
+function bairrosDe(faixas){
+  const vistos=new Set();
+  return faixas.flatMap(f=>f.bairros.map(b=>({nome:b,valor:f.valor})))
+    .filter(b=>{const k=b.nome.toLowerCase().trim();if(vistos.has(k))return false;vistos.add(k);return true;});
+}
+const BAIRROS=bairrosDe(FRETE_TABLE);
 
 const CAT_IDS=CATEGORIAS.map(c=>c.id);
 const lista=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
@@ -228,6 +233,24 @@ function ouvir(db,callback){
   }catch(e){}
 }
 
+function normalizarFrete(raw){
+  return lista(raw).map(f=>({valor:numero(f&&f.valor),
+      bairros:lista(f&&f.bairros).map(b=>texto(b,60)).filter(Boolean)}))
+    .filter(f=>f.bairros.length).sort((a,b)=>a.valor-b.valor);
+}
+/* Avisa a tabela de frete atual: callback(faixas, bairros, origem). */
+function ouvirFrete(db,callback){
+  const padrao=normalizarFrete(FRETE_TABLE);
+  callback(padrao,bairrosDe(padrao),'arquivo');
+  if(!db)return;
+  try{
+    db.ref('cardapio/frete/faixas').on('value',snap=>{
+      const f=normalizarFrete(snap.val());
+      if(f.length)callback(f,bairrosDe(f),'firebase');else callback(padrao,bairrosDe(padrao),'arquivo');
+    },()=>{});
+  }catch(e){}
+}
+
 /* Foto de um item: guardada em /fotos/<id> como imagem JPEG em texto (data URL). */
 const cacheFotos=new Map();
 function foto(db,id){
@@ -247,6 +270,6 @@ function fotoItem(db,item){
 }
 
 window.PB_CARDAPIO=Object.freeze({CATEGORIAS,ACOMP_GRATIS,ACOMP_PAGOS,FRETE_TABLE,BAIRROS,HORARIO,LOJA,
-  PADRAO,normalizarItem,montar,ouvir,foto,fotoItem,esquecerFoto,
+  PADRAO,normalizarItem,montar,ouvir,normalizarFrete,ouvirFrete,bairrosDe,foto,fotoItem,esquecerFoto,
   categoria:id=>CATEGORIAS.find(c=>c.id===id)||null});
 })();

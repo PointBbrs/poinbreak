@@ -91,3 +91,11 @@ textarea.gx-inp{min-height:70px;resize:vertical}
 .gx-preview .gx-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}
 .gx-chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:14.5px;cursor:pointer}
 .gx-chk input{width:22px;height:22px;accent-color:var(--gx-orange);flex:none}
+.gx-frete{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:var(--gx-card);border:1px solid var(--gx-line);border-radius:16px;padding:12px 14px;margin:0 0 14px;cursor:pointer;font:inherit;color:inherit}
+.gx-frete b{font-weight:800}
+.gx-frete span{font-size:14px;color:var(--gx-ink,inherit);font-weight:700}
+.gx-frete small{font-size:12.5px;color:var(--gx-muted)}
+.gx-faixa{border:1px solid var(--gx-line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--gx-card)}
+.gx-faixa-h{display:flex;gap:10px;align-items:flex-end}
+.gx-faixa-h .gx-f{flex:1;margin:0}
+.gx-faixa .gx-f + .gx-f,.gx-faixa > .gx-f{margin-top:10px}

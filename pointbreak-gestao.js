@@ -39,6 +39,8 @@ PointBreakFirebase.quandoAdmin(() => {
   let CAT = null, origem = 'arquivo';
   const ouvintes = [];
   C.ouvir(DB, (cat, o) => { CAT = cat; origem = o; ouvintes.forEach(f => f()); });
+  let FAIXAS = [], freteOrigem = 'arquivo';
+  C.ouvirFrete(DB, (f, b, o) => { FAIXAS = f; freteOrigem = o; ouvintes.forEach(fn => fn()); });
 
   /* Grava o catálogo inteiro na primeira vez, para o banco nunca ficar com só uma parte. */
   async function garantirCatalogo() {
@@ -65,9 +67,10 @@ PointBreakFirebase.quandoAdmin(() => {
   const raiz = document.getElementById('gx-catalogo');
   let filtroCat = '', busca = '';
   raiz.innerHTML = `<div class="gx-wrap">
-    <div class="gx-h"><h2>Catálogo e preços</h2><button class="gx-btn pri" id="gc-novo">＋ Novo item</button>
+    <div class="gx-h"><h2>Catálogo e preços</h2><button class="gx-btn sec" id="gc-frete">🛵 Frete</button><button class="gx-btn pri" id="gc-novo">＋ Novo item</button>
       <p>Toque num item para mudar nome, preço, ingredientes ou foto. A chave verde liga e desliga o item no cardápio (por exemplo, quando acabar).</p></div>
     <div id="gc-status" class="gx-status"></div>
+    <button class="gx-frete" id="gc-frete-res" type="button"></button>
     <div class="gx-tools"><input class="gx-inp" id="gc-busca" type="search" placeholder="Buscar item"></div>
     <div class="gx-chips" id="gc-cats"></div>
     <div id="gc-lista"></div></div>`;
@@ -80,6 +83,9 @@ PointBreakFirebase.quandoAdmin(() => {
     st.textContent = origem === 'firebase'
       ? '✓ Catálogo salvo no Firebase. O que você muda aqui aparece no cardápio e nas comandas em segundos.'
       : 'Este é o catálogo inicial. Ele vai para o Firebase na primeira alteração que você salvar.';
+    const nb = FAIXAS.reduce((n, f) => n + f.bairros.length, 0);
+    $c('gc-frete-res').innerHTML = `<b>🛵 Frete por bairro</b><span>${FAIXAS.map(f => brl(f.valor) + ' (' + f.bairros.length + ')').join(' · ')}</span>` +
+      `<small>${nb} bairros${freteOrigem === 'firebase' ? '' : ' · tabela inicial'} · toque para alterar</small>`;
     $c('gc-cats').innerHTML = `<button class="gx-chip" data-c="" aria-pressed="${!filtroCat}">Todos (${CAT.itens.length})</button>` +
       C.CATEGORIAS.map(c => `<button class="gx-chip" data-c="${c.id}" aria-pressed="${filtroCat === c.id}">${c.emoji} ${esc(c.curto)}</button>`).join('');
     const q = norm(busca);
@@ -118,6 +124,67 @@ PointBreakFirebase.quandoAdmin(() => {
     }
   });
   $c('gc-novo').onclick = () => editar(null);
+  $c('gc-frete').onclick = $c('gc-frete-res').onclick = () => editarFrete();
+
+  /* Tabela de frete: faixas de valor, cada uma com seus bairros. Fica em /cardapio/frete. */
+  function editarFrete() {
+    let faixas = FAIXAS.map(f => ({ valor: f.valor, bairros: f.bairros.filter((b, i, l) => l.findIndex(x => norm(x) === norm(b)) === i).join('\n') }));
+    const ov = document.createElement('div');
+    ov.className = 'gx gx-ov'; ov.style.padding = '0';
+    ov.innerHTML = `<div class="gx-sheet" role="dialog" aria-modal="true" aria-labelledby="gf-t">
+      <div class="gx-sheet-h"><h3 id="gf-t">Frete por bairro</h3><button class="gx-x" data-x aria-label="Fechar">✕</button></div>
+      <div class="gx-sheet-b">
+        <p style="margin:0 0 12px;color:var(--gx-muted);font-size:14px">Cada faixa tem um valor e os bairros que pagam esse valor (um bairro por linha). O cardápio do cliente e as comandas usam esta tabela.</p>
+        <div id="gf-lista"></div>
+        <button class="gx-btn sec wide" id="gf-mais" style="margin-top:10px">＋ Nova faixa de valor</button>
+        <div class="gx-msg" id="gf-msg" role="status"></div>
+      </div>
+      <div class="gx-sheet-f"><button class="gx-btn sec" data-x>Cancelar</button><button class="gx-btn pri" id="gf-ok">Salvar</button></div></div>`;
+    document.body.appendChild(ov);
+    const $f = id => ov.querySelector('#' + id);
+    const fechar = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
+    const esc_ = e => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', esc_);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) fechar(); });
+    const desenhar = () => {
+      $f('gf-lista').innerHTML = faixas.map((f, i) => `<div class="gx-faixa">
+        <div class="gx-faixa-h"><label class="gx-f"><span>Valor do frete (R$)</span><input class="gx-inp" data-i="${i}" data-campo="valor" inputmode="decimal" value="${f.valor === '' ? '' : String(f.valor).replace('.', ',')}" placeholder="0,00"></label>
+          <button class="gx-btn del" data-rm="${i}" aria-label="Remover faixa">Remover</button></div>
+        <label class="gx-f"><span>Bairros</span><textarea class="gx-inp" data-i="${i}" data-campo="bairros" rows="4" placeholder="Um bairro por linha">${esc(f.bairros)}</textarea></label></div>`).join('')
+        || '<p style="color:var(--gx-muted)">Nenhuma faixa. Sem faixas, o cliente não consegue pedir delivery.</p>';
+    };
+    desenhar();
+    $f('gf-lista').addEventListener('input', e => { const el = e.target.closest('[data-campo]'); if (el) faixas[+el.dataset.i][el.dataset.campo] = el.value; });
+    $f('gf-lista').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { faixas.splice(+b.dataset.rm, 1); desenhar(); } });
+    $f('gf-mais').onclick = () => { faixas.push({ valor: '', bairros: '' }); desenhar(); const t = $f('gf-lista').querySelectorAll('[data-campo="valor"]'); t[t.length - 1].focus(); };
+    $f('gf-ok').onclick = async () => {
+      const msg = $f('gf-msg'); msg.className = 'gx-msg err';
+      const final = [], vistos = {};
+      for (const f of faixas) {
+        const nomes = String(f.bairros).split(/\n|;/).map(b => b.trim()).filter(Boolean);
+        if (!nomes.length && String(f.valor).trim() === '') continue;
+        const v = num(f.valor);
+        if (!Number.isFinite(v)) { msg.textContent = 'Informe o valor de cada faixa, por exemplo 10 ou 12,50.'; return; }
+        if (!nomes.length) { msg.textContent = 'A faixa de ' + brl(v) + ' está sem bairros.'; return; }
+        const unicos = [];
+        for (const n of nomes) {
+          const k = norm(n);
+          if (vistos[k] === v) continue;
+          if (vistos[k] != null) { msg.textContent = '"' + n + '" aparece duas vezes (' + brl(vistos[k]) + ' e ' + brl(v) + '). Deixe em uma faixa só.'; return; }
+          vistos[k] = v; unicos.push(n);
+        }
+        const igual = final.find(x => x.valor === v);
+        if (igual) igual.bairros.push(...unicos); else final.push({ valor: v, bairros: unicos });
+      }
+      if (!final.length) { msg.textContent = 'Cadastre pelo menos uma faixa com bairros.'; return; }
+      final.sort((a, b) => a.valor - b.valor);
+      const ok = $f('gf-ok'); ok.disabled = true; ok.textContent = 'Salvando…'; msg.className = 'gx-msg'; msg.textContent = '';
+      try {
+        await DB.ref('cardapio/frete').set({ faixas: final, atualizadoEm: firebase.database.ServerValue.TIMESTAMP });
+        avisar('✓ Tabela de frete salva'); fechar();
+      } catch (err) { msg.className = 'gx-msg err'; msg.textContent = erroTexto(err); ok.disabled = false; ok.textContent = 'Salvar'; }
+    };
+  }
 
   function novoId(cat) {
     const base = { dog: 'dog', burger: 'b', xis: 'x', pastel: 'p', fritas: 'f', acai: 'acai', bebidas: 'beb' }[cat] || 'item';
