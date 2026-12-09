@@ -166,6 +166,12 @@ const texto=(v,max=200)=>typeof v==='string'?v.trim().slice(0,max):'';
 const numero=v=>{const n=typeof v==='number'?v:parseFloat(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0?Math.round(n*100)/100:0;};
 
 /* Deixa qualquer item (do arquivo ou do Firebase) no mesmo formato. */
+/* Fotos ilustrativas que vêm com o site (img/produtos). A foto real colocada no
+   painel (Firebase /fotos) sempre tem prioridade sobre elas. */
+const ILUSTRATIVAS=new Set(['b1','b2','b3','b4','b5','b6','b7','p1','p2','p3','p4','acai1','acai2','acai3',
+  'beb1','beb3','beb4','beb5','beb6','beb7','beb8','beb9','beb11','beb12']);
+function imgIlustrativa(id){return ILUSTRATIVAS.has(id)?'img/produtos/'+id+'.jpg':'';}
+
 function normalizarItem(raw,ordemPadrao){
   const r=raw&&typeof raw==='object'?raw:{};
   const id=texto(r.id,40).replace(/[^A-Za-z0-9_-]/g,'');
@@ -180,6 +186,7 @@ function normalizarItem(raw,ordemPadrao){
     destaque:!!r.destaque,
     ordem:Number.isFinite(r.ordem)?r.ordem:ordemPadrao,
     foto:Number.isFinite(r.foto)?r.foto:0,
+    img:imgIlustrativa(id),
   };
   const sabores=lista(r.sabores).map(x=>texto(x,30)).filter(Boolean);
   if(sabores.length)it.sabores=sabores;
@@ -231,8 +238,13 @@ function foto(db,id){
   return cacheFotos.get(id);
 }
 function esquecerFoto(id){cacheFotos.delete(id);}
+/* Foto para mostrar: a real (painel) ou, sem ela, a ilustrativa. */
+function fotoItem(db,item){
+  if(!item)return Promise.resolve('');
+  return (item.foto?foto(db,item.id):Promise.resolve('')).then(u=>u||item.img||'');
+}
 
 window.PB_CARDAPIO=Object.freeze({CATEGORIAS,ACOMP_GRATIS,ACOMP_PAGOS,FRETE_TABLE,BAIRROS,HORARIO,LOJA,
-  PADRAO,normalizarItem,montar,ouvir,foto,esquecerFoto,
+  PADRAO,normalizarItem,montar,ouvir,foto,fotoItem,esquecerFoto,
   categoria:id=>CATEGORIAS.find(c=>c.id===id)||null});
 })();
