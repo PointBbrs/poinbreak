@@ -16,6 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
+<script src="./pointbreak-cardapio.js?v=20261209-3"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -486,11 +487,13 @@ function findItem(id) {
 
 var GRIDS = {dog:'grid-dog',burger:'grid-burger',xis:'grid-xis',pastel:'grid-pastel',fritas:'grid-fritas',acai:'grid-acai',bebidas:'grid-bebidas'};
 
+function renderMenuComandas() {
 Object.keys(GRIDS).forEach(function(cat) {
   var gid = GRIDS[cat];
   var g = document.getElementById(gid);
   if (!g) return;
-  MENU[cat].forEach(function(item) {
+  g.innerHTML = '';
+  (MENU[cat] || []).forEach(function(item) {
     var div = document.createElement('div');
     div.className = 'item-card';
     div.id = 'ic-' + item.id;
@@ -515,6 +518,22 @@ Object.keys(GRIDS).forEach(function(cat) {
     g.appendChild(div);
   });
 });
+}
+renderMenuComandas();
+
+// Catálogo do Painel Admin (Firebase /cardapio): preços, itens novos e itens fora do cardápio.
+if (window.PB_CARDAPIO && window.PointBreakFirebase) {
+  PB_CARDAPIO.ouvir(PointBreakFirebase.database, function(cat, origem) {
+    if (origem !== 'firebase') return;
+    var m = {};
+    Object.keys(GRIDS).forEach(function(k){ m[k] = cat.menu[k] || []; });
+    MENU = m;
+    renderMenuComandas();
+    var ids = {};
+    cart.forEach(function(e){ ids[e.itemId] = 1; });
+    Object.keys(ids).forEach(function(id){ if (document.getElementById('ic-' + id)) renderEntries(id); });
+  });
+}
 
 // ===== PERSONALIZAR =====
 function abrirPers(itemId, editUid) {

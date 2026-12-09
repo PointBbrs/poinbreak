@@ -1,0 +1,81 @@
+/* Point Break: visual do Painel Admin (tema Praia), com menu e início em gavetas. */
+.pb-admin{--ad-bg:#e9f6f4;--ad-card:#fff;--ad-line:#cfe6e2;--ad-line2:#b5d6d1;--ad-ink:#0f2b2a;--ad-muted:#4f6c69;
+  --ad-teal:#0e6a64;--ad-teal2:#23a99f;--ad-teal-soft:#dff3f0;--ad-orange:#ff6a1f;--ad-orange-d:#d14f0d;--ad-cheese:#ffbe1a;
+  font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif}
+.pb-admin #admin-screen{background:var(--ad-bg);color:var(--ad-ink)}
+
+/* topo */
+.pb-admin #admin-screen .adm-header.ad-top{display:flex;align-items:center;gap:12px;padding:10px 16px;border:0;box-shadow:0 2px 12px #0e6a6433;
+  background:linear-gradient(120deg,#0e6a64,#169b90 60%,#23a99f);color:#fff;position:relative;z-index:3}
+.pb-admin #admin-screen .adm-logo{width:46px;height:46px;border-radius:50%;filter:none;box-shadow:0 0 0 2px #ffffff40}
+.pb-admin #admin-screen .adm-title h1{color:#fff;font-size:20px;font-weight:900;font-style:italic;letter-spacing:-.01em;text-transform:none}
+.pb-admin #admin-screen .adm-title p{color:#dff3f0;font-size:12.5px;margin-top:2px}
+.ad-top-r{display:flex;align-items:center;gap:10px;margin-left:auto}
+.ad-conn{display:inline-flex;align-items:center;gap:6px;background:#ffffff22;border-radius:99px;padding:5px 10px;font-size:12.5px;font-weight:700}
+.ad-conn #fb-txt{color:#fff!important}
+.ad-conn .sdot{width:8px;height:8px;border-radius:50%;background:#ffbe1a}
+.ad-conn .sdot.on{background:#7be0a5}.ad-conn .sdot.off{background:#ff8a80}
+.pb-admin #admin-screen .status-clock{color:#fff;font-weight:900;font-size:15px;font-variant-numeric:tabular-nums}
+.pb-admin #admin-screen .pb-logout{background:#ffffff26;color:#fff;border:1px solid #ffffff40;border-radius:10px;min-height:38px;padding:0 12px;font-weight:800}
+.pb-admin #admin-screen .pb-menu-toggle{background:#ffffff26;color:#fff;border:1px solid #ffffff40;border-radius:10px;font-weight:800}
+@media(max-width:560px){.ad-conn #fb-txt,.pb-admin #admin-screen .status-clock{display:none}.pb-admin #admin-screen .adm-title p{display:none}}
+
+/* menu lateral em gavetas */
+.pb-admin .pb-workspace{grid-template-columns:240px minmax(0,1fr)}
+.pb-admin .pb-workspace-nav.ad-nav{background:#fff;border-right:1px solid var(--ad-line);padding:16px 12px}
+.ad-nav a{display:flex!important;align-items:center;gap:10px;padding:11px 12px!important;border-radius:12px!important;color:var(--ad-ink)!important;font-weight:700!important;text-decoration:none}
+.ad-nav a span{width:26px;text-align:center;font-size:18px}
+.ad-nav a:hover{background:var(--ad-teal-soft)!important}
+.ad-nav a[aria-current="page"]{background:var(--ad-teal)!important;color:#fff!important;box-shadow:none!important}
+.ad-navgrp{margin-top:14px}
+.ad-navgrp summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ad-muted)}
+.ad-navgrp summary::-webkit-details-marker{display:none}
+.ad-navgrp summary::after{content:'▾';font-size:13px;transition:transform .15s}
+.ad-navgrp:not([open]) summary::after{transform:rotate(-90deg)}
+.pb-admin .pb-workspace-main{background:var(--ad-bg)}
+
+/* início */
+.ad-home{max-width:920px;margin:0 auto;padding:22px 16px 60px}
+.ad-hello h2{font-size:clamp(26px,5vw,36px);font-weight:900;font-style:italic;letter-spacing:-.02em;margin:0;color:var(--ad-ink)}
+.ad-hello p{color:var(--ad-muted);margin:2px 0 16px}
+.ad-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+@media(min-width:760px){.ad-tiles{grid-template-columns:repeat(4,1fr)}}
+.ad-tile{display:flex;flex-direction:column;gap:2px;min-height:124px;padding:14px;border-radius:18px;background:#fff;border:1px solid var(--ad-line);
+  color:var(--ad-ink);text-decoration:none;box-shadow:0 1px 2px #0f2b2a0d,0 6px 18px #0f2b2a0f;transition:transform .12s}
+.ad-tile:active{transform:scale(.98)}
+.ad-tile b{font-size:30px;line-height:1;margin-bottom:auto}
+.ad-tile span{font-weight:900;font-size:16.5px;line-height:1.15;margin-top:10px}
+.ad-tile small{color:var(--ad-muted);font-size:12.5px}
+.ad-tile.t-orange{background:linear-gradient(135deg,#ff6a1f,#d14f0d);color:#fff;border:0}
+.ad-tile.t-teal{background:linear-gradient(135deg,#169b90,#0e6a64);color:#fff;border:0}
+.ad-tile.t-orange small,.ad-tile.t-teal small{color:#ffffffd0}
+
+.ad-drawer{background:#fff;border:1px solid var(--ad-line);border-radius:18px;margin-top:10px;overflow:hidden}
+.ad-drawer summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px}
+.ad-drawer summary::-webkit-details-marker{display:none}
+.ad-drawer summary::after{content:'▾';margin-left:auto;font-size:18px;color:var(--ad-muted);transition:transform .15s}
+.ad-drawer:not([open]) summary::after{transform:rotate(-90deg)}
+.ad-drawer summary b{display:block;font-size:16px;font-weight:900}
+.ad-drawer summary small{display:block;color:var(--ad-muted);font-size:13px}
+.ad-ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--ad-teal-soft);display:grid;place-items:center;font-size:21px}
+.ad-drawer-b{padding:2px 16px 16px;border-top:1px solid var(--ad-line);padding-top:14px}
+.ad-acts{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:620px){.ad-acts{grid-template-columns:1fr 1fr}}
+.ad-act{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:13px;border:1.5px solid var(--ad-line2);background:#fff;
+  font:inherit;font-weight:800;font-size:15px;color:var(--ad-ink);text-decoration:none;cursor:pointer;text-align:left}
+.ad-act b{font-size:19px}
+.ad-act:hover{border-color:var(--ad-teal2);background:var(--ad-teal-soft)}
+
+/* peças antigas dentro das gavetas */
+.pb-admin .ad-drawer .qr-box{background:none;border:0;padding:0;text-align:center}
+.pb-admin .ad-drawer .qr-tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.pb-admin .ad-drawer .qr-tab{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--ad-line2);background:#fff;color:var(--ad-ink);font:inherit;font-weight:700;cursor:pointer}
+.pb-admin .ad-drawer .qr-tab.active{background:var(--ad-ink);border-color:var(--ad-ink);color:#fff}
+.pb-admin .ad-drawer .qr-placeholder{display:inline-block;background:#fff;padding:12px;border-radius:16px;border:1px solid var(--ad-line)}
+.pb-admin .ad-drawer .qr-label{color:var(--ad-muted);font-size:13.5px;margin:10px 0}
+.pb-admin .ad-drawer .btn-copy-link{min-height:46px;padding:0 20px;border-radius:12px;border:0;background:var(--ad-teal);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.pb-admin .ad-drawer .info-card{background:none;border:0;padding:0;margin:0}
+.pb-admin .ad-drawer .info-row{border-color:var(--ad-line);font-size:14.5px}
+.pb-admin .ad-drawer .info-label{color:var(--ad-muted)}
+.pb-admin .ad-drawer .info-val{color:var(--ad-ink)}
+.pb-admin .toast{background:var(--ad-ink);color:#fff;border-radius:12px;font-weight:700}
