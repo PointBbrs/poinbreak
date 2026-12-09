@@ -1,0 +1,31 @@
+{
+  "id": "./pointbreak-cozinha.html",
+  "name": "Point Break - Cozinha",
+  "short_name": "PB Cozinha",
+  "lang": "pt-BR",
+  "start_url": "./pointbreak-cozinha.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e9",
+  "theme_color": "#f6f1e9",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "type": "image/png",
+      "src": "./icons/point-break-192.png",
+      "purpose": "any"
+    },
+    {
+      "sizes": "512x512",
+      "type": "image/png",
+      "src": "./icons/point-break-512.png",
+      "purpose": "any"
+    },
+    {
+      "sizes": "512x512",
+      "type": "image/png",
+      "src": "./icons/point-break-maskable.png",
+      "purpose": "maskable"
+    }
+  ]
+}

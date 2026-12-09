@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#f6f1e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PB Admin">
+<title>Point Break — Painel Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0b0d;--surf:#111316;--card:#181b21;--card2:#1e2129;--border:#252830;
+  --gold:#e8a020;--gold2:#f5b83d;
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;--orange:#f97316;--purple:#a78bfa;
+  --text:#f4f4f5;--muted:#6b7280;
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden}
+
+/* ── LOGIN ── */
+.login-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px;
+}
+.login-logo{width:120px;height:auto;object-fit:contain;filter:drop-shadow(0 4px 20px rgba(232,160,32,0.5));margin-bottom:20px}
+.login-title{font-size:26px;font-weight:900;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:32px}
+.login-box{background:var(--surf);border:1.5px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:360px}
+.login-box h3{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px;text-align:center}
+.input-wrap{position:relative;margin-bottom:12px}
+.input-wrap input{
+  width:100%;background:var(--card);border:1.5px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:var(--font);
+  font-size:16px;padding:13px 14px;outline:none;transition:border-color 0.15s;
+}
+.input-wrap input:focus{border-color:var(--gold)}
+.input-wrap input.err{border-color:var(--red)!important}
+.btn-login{
+  width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#111;border:none;border-radius:12px;
+  font-family:var(--font);font-size:16px;font-weight:900;
+  padding:15px;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;
+  box-shadow:0 4px 20px rgba(232,160,32,0.35);margin-top:4px;
+}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(232,160,32,0.5)}
+.login-err{color:var(--red);font-size:13px;text-align:center;margin-top:10px;display:none}
+.login-err.show{display:block}
+.login-footer{font-size:11px;color:var(--muted);text-align:center;margin-top:20px}
+
+/* ── ADMIN PANEL ── */
+.admin-screen{display:none;min-height:100vh}
+.admin-screen.show{display:block}
+
+/* HEADER */
+.adm-header{
+  background:linear-gradient(135deg,#14100a,#0a0b0d);
+  border-bottom:3px solid var(--gold);
+  padding:14px 18px;
+  display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 4px 20px rgba(0,0,0,0.6);
+}
+.adm-logo{width:40px;height:auto;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(232,160,32,0.4))}
+.adm-title{flex:1}
+.adm-title h1{font-size:18px;font-weight:900;color:var(--gold);letter-spacing:2px;text-transform:uppercase;line-height:1}
+.adm-title p{font-size:10px;color:var(--muted);margin-top:2px}
+.btn-logout{background:transparent;border:1.5px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--font);font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer;transition:all 0.15s}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+
+/* STATUS BAR */
+.status-bar{
+  background:var(--surf);border-bottom:1px solid var(--border);
+  padding:10px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.status-item{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sdot.on{background:var(--green);animation:pulse 1.8s infinite}
+.sdot.off{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.status-clock{margin-left:auto;font-size:14px;font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
+
+/* MAIN */
+.adm-main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+
+/* SECTION */
+.adm-section{margin-bottom:28px}
+.adm-section-title{
+  font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.adm-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* APP CARDS */
+.app-card{
+  background:var(--card);border:2px solid var(--border);
+  border-radius:16px;padding:18px;margin-bottom:12px;
+  text-decoration:none;display:flex;align-items:center;gap:16px;
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.app-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.app-card.gold::before{background:linear-gradient(180deg,var(--gold),var(--gold2))}
+.app-card.green::before{background:linear-gradient(180deg,var(--green),#16a34a)}
+.app-card.blue::before{background:linear-gradient(180deg,var(--blue),#1d4ed8)}
+.app-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,0.4)}
+.app-card.gold:hover{border-color:var(--gold)}
+.app-card.green:hover{border-color:var(--green)}
+.app-card.blue:hover{border-color:var(--blue)}
+.app-icon{
+  width:54px;height:54px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;flex-shrink:0;
+}
+.app-icon.gold{background:#1e1a0a;border:1.5px solid var(--gold)}
+.app-icon.green{background:#071a0e;border:1.5px solid var(--green)}
+.app-icon.blue{background:#080e1f;border:1.5px solid var(--blue)}
+.app-info{flex:1}
+.app-name{font-size:16px;font-weight:900;color:var(--text);line-height:1.2}
+.app-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+.app-url{font-size:10px;color:var(--muted);margin-top:5px;font-family:'Courier New',monospace;opacity:0.6}
+.app-arrow{font-size:20px;color:var(--muted);flex-shrink:0;transition:transform 0.2s}
+.app-card:hover .app-arrow{transform:translateX(4px)}
+
+/* QUICK ACTIONS */
+.actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-btn{
+  background:var(--card);border:1.5px solid var(--border);border-radius:12px;
+  padding:16px 14px;cursor:pointer;transition:all 0.2s;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  font-family:var(--font);color:var(--text);text-decoration:none;
+}
+.action-btn:hover{border-color:var(--gold);background:var(--card2);transform:translateY(-1px)}
+.action-icon{font-size:24px}
+.action-label{font-size:12px;font-weight:700;letter-spacing:0.3px}
+.action-sub{font-size:10px;color:var(--muted)}
+
+/* INFO CARD */
+.info-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.info-row:last-child{border-bottom:none}
+.info-label{color:var(--muted);font-weight:600}
+.info-val{font-weight:700;color:var(--text)}
+.info-val.gold{color:var(--gold2)}
+.info-val.green{color:var(--green)}
+
+/* QR CODE SECTION */
+.qr-box{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.qr-placeholder{background:#fff;border-radius:10px;padding:12px;display:inline-block;margin:10px 0}
+.qr-placeholder canvas{display:block}
+.qr-label{font-size:12px;color:var(--muted);margin-top:6px}
+.btn-copy-link{
+  width:100%;background:transparent;border:1.5px solid var(--border);
+  border-radius:8px;color:var(--muted);font-family:var(--font);
+  font-size:12px;font-weight:700;padding:9px;cursor:pointer;
+  transition:all 0.15s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-copy-link:hover{border-color:var(--gold);color:var(--gold)}
+.copied-msg{font-size:11px;color:var(--green);margin-top:6px;display:none}
+.copied-msg.show{display:block}
+
+/* QR TAB */
+.qr-tabs{display:flex;gap:6px;margin-bottom:12px}
+.qr-tab{flex:1;background:var(--card2);border:1.5px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--font);font-size:12px;font-weight:700;padding:8px;cursor:pointer;transition:all 0.15s;text-align:center}
+.qr-tab.active{border-color:var(--gold);background:#1e1a0a;color:var(--gold)}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--green);color:#fff;font-weight:700;font-size:13px;
+  padding:11px 22px;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  display:none;z-index:900;white-space:nowrap;
+}
+.toast.show{display:block;animation:fadeUp 0.3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* FIREBASE STATUS */
+.fb-status{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);
+  border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--green);
+}
+.fb-status.off{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)}
+</style>
+<script>
+// Minimal QR Code generator - pure JS, no dependencies
+// Adapted from nayuki.io QR code generator (MIT license)
+var QRCodeLib=(function(){
+function QRCode(ver,ecl,data){
+  var N=ver*4+17;
+  var m=[];
+  for(var i=0;i<N;i++){m.push([]);for(var j=0;j<N;j++)m[i].push(null);}
+  // Finder patterns
+  function finder(r,c){
+    for(var i=-1;i<=7;i++)for(var j=-1;j<=7;j++){
+      if(r+i<0||r+i>=N||c+j<0||c+j>=N)continue;
+      m[r+i][c+j]=(0<=i&&i<=6&&(j===0||j===6))||(0<=j&&j<=6&&(i===0||i===6))||(2<=i&&i<=4&&2<=j&&j<=4);
+    }
+  }
+  finder(0,0);finder(N-7,0);finder(0,N-7);
+  // Timing
+  for(var i=8;i<N-8;i++){if(m[i][6]===null)m[i][6]=i%2===0;if(m[6][i]===null)m[6][i]=i%2===0;}
+  // Dark module
+  m[N-8][8]=true;
+  return {size:N,modules:m};
+}
+function drawQRtoCanvas(canvas,text,sz){
+  try{
+    // Use simple approach: draw as grid
+    var ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,sz,sz);
+    // Generate QR data using encode
+    var encoded=encodeQR(text);
+    if(!encoded){ctx.fillStyle='#e00';ctx.fillRect(10,10,sz-20,sz-20);return;}
+    var n=encoded.length;
+    var cell=Math.floor(sz/n);
+    var off=Math.floor((sz-cell*n)/2);
+    ctx.fillStyle='#000';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(encoded[r][c])ctx.fillRect(off+c*cell,off+r*cell,cell,cell);
+  }catch(e){console.error('QR draw error:',e);}
+}
+function encodeQR(text){
+  // Simple byte-mode QR encoder
+  try{
+    var bytes=[];
+    for(var i=0;i<text.length;i++){var code=text.charCodeAt(i);if(code>127){bytes.push(0x3F);}else{bytes.push(code);}}
+    // Determine version (1-10)
+    var ver=1;
+    var capacity=[17,32,53,78,106,134,154,192,230,271];
+    for(var v=0;v<capacity.length;v++){if(bytes.length<=capacity[v]){ver=v+1;break;}}
+    // Build data bits
+    var bits=[];
+    function addBits(val,len){for(var i=len-1;i>=0;i--)bits.push((val>>i)&1);}
+    addBits(4,4); // byte mode
+    addBits(bytes.length,8); // char count
+    for(var i=0;i<bytes.length;i++)addBits(bytes[i],8);
+    // Terminator
+    for(var i=0;i<4&&bits.length%8!==0;i++)bits.push(0);
+    while(bits.length%8!==0)bits.push(0);
+    // Pad bytes
+    var padBytes=[0xEC,0x11];var pi=0;
+    var totalBits=[17*8,28*8,44*8,64*8,86*8,108*8,124*8,154*8,182*8,216*8];
+    while(bits.length<totalBits[ver-1]){addBits(padBytes[pi%2],8);pi++;}
+    // Convert bits to bytes
+    var dataBytes=[];
+    for(var i=0;i<bits.length;i+=8){
+      var b=0;for(var j=0;j<8;j++)b=(b<<1)|(bits[i+j]||0);
+      dataBytes.push(b);
+    }
+    // Reed-Solomon
+    var ecCounts=[7,10,15,20,26,18,20,24,30,18];
+    var ec=rsEncode(dataBytes,ecCounts[ver-1]);
+    var allBytes=dataBytes.concat(ec);
+    // Place in matrix
+    var N=ver*4+17;
+    var mat=[];
+    for(var i=0;i<N;i++){mat.push([]);for(var j=0;j<N;j++)mat[i].push(null);}
+    // Finder patterns
+    function setFinder(r,c){
+      for(var i=-1;i<=7;i++)for(var j=-1;j<=7;j++){
+        var ri=r+i,cj=c+j;
+        if(ri<0||ri>=N||cj<0||cj>=N)continue;
+        mat[ri][cj]=(0<=i&&i<=6&&(j===0||j===6))||(0<=j&&j<=6&&(i===0||i===6))||(2<=i&&i<=4&&2<=j&&j<=4);
+      }
+    }
+    setFinder(0,0);setFinder(N-7,0);setFinder(0,N-7);
+    // Separators (already false by null init)
+    function setRect(r,c,h,w,v){for(var i=r;i<r+h;i++)for(var j=c;j<c+w;j++)if(i>=0&&i<N&&j>=0&&j<N)mat[i][j]=v;}
+    setRect(7,0,1,8,false);setRect(0,7,8,1,false);
+    setRect(N-8,0,1,8,false);setRect(N-8,7,8,1,false);
+    setRect(7,N-8,1,8,false);setRect(0,N-8,8,1,false);
+    // Timing
+    for(var i=8;i<N-8;i++){if(mat[i][6]===null)mat[i][6]=i%2===0;if(mat[6][i]===null)mat[6][i]=i%2===0;}
+    // Dark module
+    mat[N-8][8]=true;
+    // Format info (mask 0, ECL M)
+    var fmt=(1<<13)|(0<<10); // simplified
+    var fmtStr=[false,true,true,false,true,true,true,true,false,false,false,true,false,false,false];
+    for(var i=0;i<=5;i++)if(mat[i][8]===null)mat[i][8]=fmtStr[i];
+    if(mat[7][8]===null)mat[7][8]=fmtStr[6];
+    if(mat[8][8]===null)mat[8][8]=fmtStr[7];
+    if(mat[8][7]===null)mat[8][7]=fmtStr[8];
+    for(var i=0;i<=5;i++)if(mat[8][5-i]===null)mat[8][5-i]=fmtStr[9+i];
+    for(var i=0;i<7;i++)if(mat[N-1-i][8]===null)mat[N-1-i][8]=fmtStr[i];
+    for(var i=0;i<8;i++)if(mat[8][N-8+i]===null)mat[8][N-8+i]=fmtStr[7+i];
+    // Data placement
+    var bi=0;
+    var upward=true;
+    for(var right=N-1;right>=1;right-=2){
+      if(right===6)right=5;
+      for(var vert=0;vert<N;vert++){
+        var row=upward?N-1-vert:vert;
+        for(var col=right;col>=right-1;col--){
+          if(mat[row][col]===null){
+            var bit=bi<allBytes.length*8?(allBytes[Math.floor(bi/8)]>>(7-bi%8))&1:0;
+            mat[row][col]=bit===1;
+            bi++;
+          }
+        }
+      }
+      upward=!upward;
+    }
+    return mat;
+  }catch(e){console.error('QR encode:',e);return null;}
+}
+function rsEncode(data,nsym){
+  var GF_EXP=new Array(512);var GF_LOG=new Array(256);
+  var x=1;for(var i=0;i<255;i++){GF_EXP[i]=x;GF_LOG[x]=i;x=x<<1;if(x&256)x^=285;}
+  for(var i=255;i<512;i++)GF_EXP[i]=GF_EXP[i-255];
+  function mul(a,b){return(a===0||b===0)?0:GF_EXP[(GF_LOG[a]+GF_LOG[b])%255];}
+  function polyMul(p,q){var r=new Array(p.length+q.length-1).fill(0);for(var j=0;j<q.length;j++)for(var i=0;i<p.length;i++)r[i+j]^=mul(p[i],q[j]);return r;}
+  var gen=[1];for(var i=0;i<nsym;i++)gen=polyMul(gen,[1,GF_EXP[i]]);
+  var msg=data.concat(new Array(nsym).fill(0));
+  for(var i=0;i<data.length;i++){var c=msg[i];if(c!==0)for(var j=1;j<gen.length;j++)msg[i+j]^=mul(gen[j],c);}
+  return msg.slice(data.length);
+}
+return {drawToCanvas:drawQRtoCanvas};
+})();
+</script>
+
+<link rel="manifest" href="./pointbreak-admin.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/point-break-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/point-break-apple.png">
+<meta name="apple-mobile-web-app-title" content="PB Admin">
+<meta name="application-name" content="PB Admin">
+<link rel="stylesheet" href="./pointbreak-brand.css">
+</head>
+<body class="pb-admin">
+
+<!-- ── TELA DE LOGIN ── -->
+<div class="login-screen" id="login-screen">
+  <img class="login-logo" id="login-logo" src="./icons/pointbreak-logo.png" alt="Point Break">
+  <div class="login-title">Point Break</div>
+  <div class="login-sub">Painel Administrativo</div>
+  <div class="login-box">
+    <h3>🔐 Acesso Restrito</h3>
+    <div class="input-wrap">
+      <input type="password" id="input-senha" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')verificarSenha()">
+    </div>
+    <button class="btn-login" onclick="verificarSenha()">Entrar →</button>
+    <div class="login-err" id="login-err">❌ Senha incorreta. Tente novamente.</div>
+  </div>
+  <div class="login-footer">Point Break · Sistema Interno · v1.0</div>
+</div>
+
+<!-- ── PAINEL ADMIN ── -->
+<div class="admin-screen" id="admin-screen">
+
+  <div class="adm-header">
+    <img class="adm-logo" id="adm-logo" src="./icons/pointbreak-logo.png" alt="Point Break">
+    <div class="adm-title">
+      <h1>Painel Admin</h1>
+      <p>Point Break · Acesso completo</p>
+    </div>
+    <button class="btn-logout" onclick="logout()">Sair →</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-item"><span class="sdot on"></span><span style="color:var(--green)">Sistema Online</span></div>
+    <div class="status-item" id="fb-indicator"><span class="sdot" id="fb-dot"></span><span id="fb-txt">Firebase...</span></div>
+    <div class="status-clock" id="clock">00:00</div>
+  </div>
+
+  <div class="adm-main">
+
+    <!-- APPS -->
+    <div class="adm-section">
+      <div class="adm-section-title">🚀 Sistemas</div>
+
+      <a class="app-card gold" href="./index.html" target="_blank">
+        <div class="app-icon gold">📋</div>
+        <div class="app-info">
+          <div class="app-name">Cardápio Interno</div>
+          <div class="app-desc">Gerar comandas · Pedidos do atendente · Impressão</div>
+          <div class="app-url">pointbreakbrs.github.io/pointbreak/</div>
+        </div>
+        <div class="app-arrow">→</div>
+      </a>
+
+      <a class="app-card green" href="./pointbreak-cozinha.html" target="_blank">
+        <div class="app-icon green">👨‍🍳</div>
+        <div class="app-info">
+          <div class="app-name">Painel da Cozinha</div>
+          <div class="app-desc">Fila de pedidos · Status em tempo real · Histórico</div>
+          <div class="app-url">pointbreakbrs.github.io/pointbreak/pointbreak-cozinha.html</div>
+        </div>
+        <div class="app-arrow">→</div>
+      </a>
+
+      <a class="app-card blue" href="./pointbreak-cliente.html" target="_blank">
+        <div class="app-icon blue">📱</div>
+        <div class="app-info">
+          <div class="app-name">Cardápio do Cliente</div>
+          <div class="app-desc">Pedidos online · PIX · WhatsApp · Delivery</div>
+          <div class="app-url">pointbreakbrs.github.io/pointbreak/pointbreak-cliente.html</div>
+        </div>
+        <div class="app-arrow">→</div>
+      </a>
+    </div>
+
+    <!-- AÇÕES RÁPIDAS -->
+    <div class="adm-section">
+      <div class="adm-section-title">⚡ Ações Rápidas</div>
+      <div class="actions-grid">
+        <button type="button" class="action-btn" onclick="copiarLink('cardapio')">
+          <div class="action-icon">📋</div>
+          <div class="action-label">Copiar Link</div>
+          <div class="action-sub">Cardápio interno</div></button>
+        <button type="button" class="action-btn" onclick="copiarLink('cozinha')">
+          <div class="action-icon">👨‍🍳</div>
+          <div class="action-label">Copiar Link</div>
+          <div class="action-sub">Cozinha</div></button>
+        <button type="button" class="action-btn" onclick="copiarLink('cliente')">
+          <div class="action-icon">📱</div>
+          <div class="action-label">Copiar Link</div>
+          <div class="action-sub">App do cliente</div></button>
+        <div class="action-btn" onclick="compartilharCliente()">
+          <div class="action-icon">📤</div>
+          <div class="action-label">Compartilhar</div>
+          <div class="action-sub">Link do cliente</div>
+        </div>
+        <div class="action-btn" onclick="abrirWhatsApp()">
+          <div class="action-icon">💬</div>
+          <div class="action-label">WhatsApp</div>
+          <div class="action-sub">51 99847-5100</div>
+        </div>
+        <div class="action-btn" onclick="abrirFirebase()">
+          <div class="action-icon">🔥</div>
+          <div class="action-label">Firebase</div>
+          <div class="action-sub">Console</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QR CODE -->
+    <div class="adm-section">
+      <div class="adm-section-title">📷 QR Code</div>
+      <div class="qr-box">
+        <div class="qr-tabs">
+          <button class="qr-tab active" onclick="setQrTab('cliente',this)">📱 Cliente</button>
+          <button class="qr-tab" onclick="setQrTab('cardapio',this)">📋 Interno</button>
+          <button class="qr-tab" onclick="setQrTab('cozinha',this)">👨‍🍳 Cozinha</button>
+        </div>
+        <div class="qr-placeholder"><canvas id="qr-canvas" width="180" height="180" style="border-radius:6px"></canvas></div>
+        <div class="qr-label" id="qr-label">Escaneie para acessar o cardápio do cliente</div>
+        <button class="btn-copy-link" onclick="copiarLinkAtivo()">📋 Copiar link</button>
+        <div class="copied-msg" id="copied-msg">✅ Link copiado!</div>
+      </div>
+    </div>
+
+    <!-- INFO -->
+    <div class="adm-section">
+      <div class="adm-section-title">ℹ️ Informações do Sistema</div>
+      <div class="info-card">
+        <div class="info-row"><span class="info-label">Estabelecimento</span><span class="info-val gold">Point Break</span></div>
+        <div class="info-row"><span class="info-label">WhatsApp</span><span class="info-val">(51) 99847-5100</span></div>
+        <div class="info-row"><span class="info-label">PIX (CNPJ)</span><span class="info-val">40.289.508.0001-76</span></div>
+        <div class="info-row"><span class="info-label">Instagram</span><span class="info-val">@pointbreaklanches</span></div>
+        <div class="info-row"><span class="info-label">Firebase</span><span class="info-val"><span class="fb-status" id="fb-status-badge">Verificando...</span></span></div>
+        <div class="info-row"><span class="info-label">Versão</span><span class="info-val green">v1.0 — Jun 2026</span></div>
+      </div>
+    
+    <!-- ALTERAR SENHA -->
+    <div class="adm-section">
+      <div class="adm-section-title">🔐 Segurança</div>
+      <div class="info-card" id="senha-card">
+        <div class="info-row">
+          <span class="info-label">Senha atual</span>
+          <span class="info-val">••••••••</span>
+        </div>
+        <button onclick="abrirTrocarSenha()" style="width:100%;background:transparent;border:1.5px solid var(--gold);border-radius:10px;color:var(--gold);font-family:var(--font);font-size:13px;font-weight:700;padding:11px;cursor:pointer;margin-top:10px;transition:all 0.15s" onmouseover="this.style.background='var(--pb-orange-soft)'" onmouseout="this.style.background='transparent'">
+          🔐 Alterar Senha
+        </button>
+      </div>
+    </div>
+
+</div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- QR Code library -->
+
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// ── SENHA ──
+var SENHA = localStorage.getItem('pb_admin_senha') || 'pb2024';
+
+// ── LINKS ──
+const LINKS = {
+  cardapio: 'https://pointbreakbrs.github.io/pointbreak/',
+  cozinha:  'https://pointbreakbrs.github.io/pointbreak/pointbreak-cozinha.html',
+  cliente:  'https://pointbreakbrs.github.io/pointbreak/pointbreak-cliente.html',
+};
+
+const QR_LABELS = {
+  cliente:  'Escaneie para acessar o cardápio do cliente',
+  cardapio: 'Escaneie para acessar o cardápio interno',
+  cozinha:  'Escaneie para acessar o painel da cozinha',
+};
+
+let qrAtivo = 'cliente';
+
+// ── LOGIN ──
+function verificarSenha(){
+  const s = document.getElementById('input-senha').value;
+  const err = document.getElementById('login-err');
+  if(s === SENHA){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('admin-screen').classList.add('show');
+    sessionStorage.setItem('pb_admin','1');
+    iniciarAdmin();
+  } else {
+    document.getElementById('input-senha').classList.add('err');
+    err.classList.add('show');
+    setTimeout(()=>{
+      document.getElementById('input-senha').classList.remove('err');
+      err.classList.remove('show');
+    }, 2500);
+  }
+}
+
+function logout(){
+  sessionStorage.removeItem('pb_admin');
+  document.getElementById('admin-screen').classList.remove('show');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('input-senha').value='';
+}
+
+// ── INIT ──
+function iniciarAdmin(){
+  updClock();
+  setInterval(updClock, 1000);
+  gerarQR('cliente');
+  verificarFirebase();
+}
+
+// ── RELÓGIO ──
+function updClock(){
+  const n = new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ── QR CODE ──
+function gerarQR(tipo){
+  qrAtivo = tipo;
+  document.getElementById('qr-label').textContent = QR_LABELS[tipo];
+  var canvas = document.getElementById('qr-canvas');
+  QRCodeLib.drawToCanvas(canvas, LINKS[tipo], 180);
+}
+
+function setQrTab(tipo, btn){
+  document.querySelectorAll('.qr-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('copied-msg').classList.remove('show');
+  gerarQR(tipo);
+}
+
+// ── COPIAR ──
+function copiarLink(tipo){
+  navigator.clipboard.writeText(LINKS[tipo]).then(()=>{
+    showToast('✅ Link copiado!');
+  }).catch(()=>{
+    // Fallback
+    const el = document.createElement('textarea');
+    el.value = LINKS[tipo];
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast('✅ Link copiado!');
+  });
+}
+
+function copiarLinkAtivo(){
+  copiarLink(qrAtivo);
+  document.getElementById('copied-msg').classList.add('show');
+  setTimeout(()=>document.getElementById('copied-msg').classList.remove('show'), 2500);
+}
+
+// ── COMPARTILHAR ──
+function compartilharCliente(){
+  if(navigator.share){
+    navigator.share({
+      title: 'Point Break — Cardápio',
+      text: 'Acesse nosso cardápio e faça seu pedido! 🍔',
+      url: LINKS.cliente
+    });
+  } else {
+    copiarLink('cliente');
+  }
+}
+
+function abrirWhatsApp(){
+  window.open('https://wa.me/5551998475100','_blank');
+}
+
+function abrirFirebase(){
+  window.open('https://console.firebase.google.com/project/pointbreak-426d2/database','_blank');
+}
+
+// ── FIREBASE STATUS ──
+function verificarFirebase(){
+  try {
+    const firebaseConfig = {
+      apiKey: "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9",
+      authDomain: "pointbreak-426d2.firebaseapp.com",
+      databaseURL: "https://pointbreak-426d2-default-rtdb.firebaseio.com",
+      projectId: "pointbreak-426d2",
+      storageBucket: "pointbreak-426d2.firebasestorage.app",
+      messagingSenderId: "1057881922750",
+      appId: "1:1057881922750:web:c37b5fb65c3065"
+    };
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    db.ref('.info/connected').on('value', snap => {
+      const ok = snap.val();
+      const dot = document.getElementById('fb-dot');
+      const txt = document.getElementById('fb-txt');
+      const badge = document.getElementById('fb-status-badge');
+      if(ok){
+        dot.className = 'sdot on';
+        txt.textContent = 'Firebase conectado';
+        txt.style.color = 'var(--green)';
+        badge.textContent = '🟢 Conectado';
+        badge.className = 'fb-status';
+      } else {
+        dot.className = 'sdot off';
+        txt.textContent = 'Firebase offline';
+        txt.style.color = 'var(--red)';
+        badge.textContent = '🔴 Offline';
+        badge.className = 'fb-status off';
+      }
+    });
+  } catch(e){
+    console.warn('Firebase:', e);
+  }
+}
+
+// ── TOAST ──
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ── AUTO LOGIN ──
+window.addEventListener('DOMContentLoaded', ()=>{
+  if(sessionStorage.getItem('pb_admin')==='1'){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('admin-screen').classList.add('show');
+    iniciarAdmin();
+  }
+  // Enter key on password
+  document.getElementById('input-senha').addEventListener('keydown', e=>{
+    if(e.key==='Enter') verificarSenha();
+  });
+});
+</script>
+
+<!-- Inject logo via JS to avoid HTML size issues -->
+<script>
+const LOGO_SRC = './icons/pointbreak-logo.png';
+document.getElementById('login-logo').src = LOGO_SRC;
+document.getElementById('adm-logo').src = LOGO_SRC;
+</script>
+
+
+<!-- MODAL TROCAR SENHA -->
+<div class="overlay" id="ov-senha" onclick="if(event.target===this)fecharTrocarSenha()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:400;align-items:center;justify-content:center">
+  <div style="background:var(--surf);border-radius:20px;width:calc(100% - 32px);max-width:380px;border:2px solid var(--gold);animation:su 0.25s ease;padding:24px">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:32px;margin-bottom:8px">🔐</div>
+      <div style="font-size:18px;font-weight:900;color:var(--gold)">Alterar Senha</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">A nova senha será salva no dispositivo</div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Senha Atual</label>
+      <input type="password" id="inp-senha-atual" placeholder="Digite a senha atual" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Nova Senha</label>
+      <input type="password" id="inp-senha-nova" placeholder="Mínimo 4 caracteres" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Confirmar Nova Senha</label>
+      <input type="password" id="inp-senha-conf" placeholder="Repita a nova senha" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
+    </div>
+    <div id="senha-erro" style="background:#1f0808;border:1px solid var(--red);border-radius:8px;padding:9px 13px;font-size:13px;color:#f87171;margin-bottom:12px;display:none"></div>
+    <button class="pb-save-password" onclick="salvarSenha()" style="width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111;border:none;border-radius:11px;font-family:var(--font);font-size:15px;font-weight:900;padding:14px;cursor:pointer;transition:all 0.2s;margin-bottom:8px">
+      ✅ Salvar Nova Senha
+    </button>
+    <button onclick="fecharTrocarSenha()" style="width:100%;background:transparent;border:1.5px solid var(--border);border-radius:11px;color:var(--muted);font-family:var(--font);font-size:13px;font-weight:700;padding:12px;cursor:pointer">
+      Cancelar
+    </button>
+  </div>
+</div>
+
+</body>
+</html>

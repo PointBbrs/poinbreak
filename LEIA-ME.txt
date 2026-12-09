@@ -1,0 +1,12 @@
+POINT BREAK | MARCA E INTERFACE CLARA
+
+Copie para a raiz do repositório os quatro HTML, a folha pointbreak-brand.css, os quatro arquivos .webmanifest e a pasta icons. Substitua os arquivos de mesmo nome e mantenha os demais arquivos do repositório.
+
+Cardápio: pointbreak-cliente.html
+Comandas: index.html
+Cozinha: pointbreak-cozinha.html
+Administração: pointbreak-admin.html
+
+O ícone usa o hambúrguer da marca sem texto. Após publicar, abra a página desejada no Safari ou Chrome e use Adicionar à Tela de Início. Para atualizar um atalho antigo, remova somente o atalho e adicione novamente depois da publicação.
+
+Esta atualização visual parte do pacote anterior, com agendamento, impressão, ícones e configuração de dados existente. Consulte LEIA-ME-IMPRESSAO.txt para conferir os passos de impressão.

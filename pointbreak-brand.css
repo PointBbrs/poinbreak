@@ -1,0 +1,189 @@
+/* Point Break: shared screen theme. Receipts keep their own print styles. */
+@media screen {
+  :root {
+    color-scheme: light;
+    --pb-cream:#f6f1e9;
+    --pb-white:#fffdf9;
+    --pb-line:#dcd0c1;
+    --pb-ink:#262420;
+    --pb-muted:#645b50;
+    --pb-teal:#205653;
+    --pb-teal-soft:#e0eeea;
+    --pb-orange:#ac3d14;
+    --pb-orange-soft:#fae7d8;
+    --pb-green-soft:#e6f1e5;
+    --pb-blue-soft:#e7eef8;
+    --pb-red-soft:#fceae6;
+    --bg:var(--pb-cream);
+    --surf:var(--pb-white);
+    --surface:var(--pb-white);
+    --card:var(--pb-white);
+    --card2:#faf4eb;
+    --border:var(--pb-line);
+    --gold:var(--pb-orange);
+    --gold2:#8d3416;
+    --text:var(--pb-ink);
+    --muted:var(--pb-muted);
+    --muted2:var(--pb-muted);
+    --green:#246441;
+    --red:#a42b28;
+    --blue:#285987;
+    --orange:#983e14;
+    --purple:#694492;
+  }
+
+  html, body { background:var(--pb-cream); color:var(--pb-ink); }
+  input, select, textarea, button { color-scheme:light; }
+  :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline:3px solid var(--pb-teal);
+    outline-offset:3px;
+  }
+
+  .pb-internal header, .pb-kitchen .hdr, .pb-admin .adm-header {
+    background:var(--pb-white);
+    border-bottom:1px solid var(--pb-line);
+    box-shadow:0 2px 12px #4532210d;
+  }
+  .pb-internal header h1, .hdr-title h1, .adm-title h1 { color:var(--pb-teal); }
+  .pb-internal header p, .hdr-title p, .adm-title p { color:var(--pb-muted); }
+  .hlogo, .hdr img, .adm-logo, .login-logo { filter:none; object-fit:contain; }
+  .hlogo, .hdr img, .adm-logo { width:56px; height:56px; }
+  .hright strong, .clock, .status-clock { color:var(--pb-orange); }
+  .status-bar, .statusbar { background:#f0e7da; }
+
+  .pb-client .hero {
+    width:100%; background:linear-gradient(115deg,#e3efeb 0%,#f3eadb 100%);
+    border-bottom:1px solid var(--pb-line);
+  }
+  .pb-client .hero-content {
+    position:relative;
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+    gap:clamp(14px,4vw,36px); max-width:1020px; margin:auto;
+    padding:clamp(18px,4vw,36px) 20px; text-align:left;
+  }
+  .pb-client .hero-logo { width:clamp(74px,17vw,156px); height:auto; filter:none; margin:0; }
+  .pb-client .hero-name {
+    color:var(--pb-teal); font-size:clamp(25px,6vw,58px); font-weight:900;
+    letter-spacing:-.04em; line-height:1.04; text-shadow:none; text-transform:none;
+  }
+  .pb-client .hero-sub { color:var(--pb-muted); text-transform:none; letter-spacing:0; font-size:14px; }
+  .pb-client .hero-badges { justify-content:flex-start; flex-wrap:wrap; }
+  .badge-open, .badge-wpp {
+    background:var(--pb-white); color:var(--pb-teal); border-color:#bfcfc3; text-shadow:none;
+  }
+  .pb-intro {
+    background:var(--pb-teal-soft); border:1px solid #bfcfc3;
+    color:var(--pb-teal); max-width:980px;
+  }
+  .pb-intro p, .pb-search [role="status"] { color:var(--pb-muted); }
+
+  .cat-nav, .sheet, .sheet-head, .sheet-footer, .entry-row {
+    background:var(--pb-white); border-color:var(--pb-line);
+  }
+  .cat-nav { box-shadow:0 2px 10px #4532210b; }
+  .cat-nav-inner { max-width:980px; }
+  .cat-btn {
+    color:var(--pb-ink); background:var(--pb-white);
+    border:1px solid var(--pb-line); font-size:13px; min-height:42px;
+  }
+  .cat-btn.active, .cart-btn, .btn-confirm, .btn-fin, .btn-print, .btn-login,
+  .item-badge, .entry-num, .ri-qty, .pbtn-reab, .bexp, .fab {
+    background:var(--pb-orange); color:#fff; border-color:var(--pb-orange);
+    box-shadow:none;
+  }
+  .cat-btn:hover, .cat-btn.active:hover, .cart-btn:hover, .btn-confirm:hover, .btn-fin:hover,
+  .btn-print:hover, .btn-login:hover, .fab:hover {
+    background:#8d3111; border-color:#8d3111; color:#fff;
+  }
+  .cart-count, .ci-qty { background:var(--pb-orange-soft); color:var(--pb-orange); }
+  .cart-bar { background:linear-gradient(to top,var(--pb-cream) 70%,transparent); }
+  .cart-btn { box-shadow:0 5px 18px #53240c25; }
+  .card-price, .item-price, .feat-price, .ri-price, .pb-schedule { color:var(--pb-orange); }
+  .card-desc, .item-desc, .feat-desc, .pcard-meta, .entry-mods, .ri-mods { color:var(--pb-muted); }
+  .item-card, .feat-card, .pcard, .app-card, .info-card, .qr-box, .action-btn {
+    background:var(--pb-white); border-color:var(--pb-line);
+    box-shadow:0 2px 8px #4532210a;
+  }
+  .item-card.has-items { border-color:var(--pb-teal); }
+  .item-card:hover, .app-card:hover { background:#fffaf2; border-color:#ad8f71; }
+  .item-top { min-height:66px; }
+  .entry-row, .qty-btn, .qty-modal-btn, .btn-close { background:#f2ebe0; color:var(--pb-ink); }
+  .qty-btn:hover, .qty-modal-btn:hover, .btn-close:hover {
+    background:var(--pb-teal-soft); color:var(--pb-teal);
+  }
+  .pb-search input, .pb-paper select, .pb-time input, .pers-obs, .form-input, .bairro-input,
+  .input-wrap input, select.form-input option, .bairro-dropdown {
+    background:#fff; color:var(--pb-ink); color-scheme:light;
+    border-color:#bead9a;
+  }
+  :is(input,textarea)::placeholder { color:#74695d; opacity:1; }
+  .pb-schedule { color:var(--pb-orange); }
+  .overlay.show, .ov.show { background:#312a2180; }
+  .sabor-btn.on, .entrega-btn.on, .frete-opt.on, .acomp-counter.warn, .app-icon.gold,
+  .qr-tab.active, .stat-chip.active, .stat-chip.chip-orange.active,
+  .pcard-strip.aguardando, .chip-tipo.retirada, .hps.aguardando {
+    background:var(--pb-orange-soft); color:var(--pb-orange);
+  }
+  .tag.add.on, .tag.gratis.on, .acomp-counter.ok, .pix-box, .app-icon.green,
+  .stat-chip.chip-green.active, .pcard-strip.pronto, .pbtn-pron, .hps.pronto {
+    background:var(--pb-green-soft); color:var(--green);
+  }
+  .tag.pago.on, .app-icon.blue, .stat-chip.chip-blue.active, .pcard-strip.preparo,
+  .chip-tipo.delivery, .pbtn-prep, .hps.preparo {
+    background:var(--pb-blue-soft); color:var(--blue);
+  }
+  .tag.remove.on, .acomp-counter.over, .err-msg, .hps.cancelado, .pbtn-del {
+    background:var(--pb-red-soft); color:var(--red);
+  }
+  .stat-chip.active .badge, .stat-chip.chip-orange.active .badge,
+  .stat-chip.chip-blue.active .badge, .stat-chip.chip-green.active .badge,
+  .pbtn-prep:hover, .pbtn-pron:hover, .pbtn-del:hover, .btn-wpp, .toast {
+    color:#fff;
+  }
+  .ci-rem { color:var(--red); }
+  .ci-add { color:var(--green); }
+  .ci-obs { color:var(--pb-muted); }
+  .bairro-opt:hover, .pbtn-impr, .btn-nova { background:#f1eadf; color:var(--pb-ink); }
+  .btn-wpp { background:var(--pb-teal); }
+  .btn-wpp:hover { background:#154744; }
+  .pb-mod-remove { color:var(--red); }
+  .pb-mod-add { color:var(--green); }
+
+  .login-screen {
+    background:radial-gradient(ellipse at 50% 0%,#dcece7 0%,var(--pb-cream) 62%);
+  }
+  .login-logo { width:140px; max-width:35vw; height:auto; margin-bottom:14px; }
+  .login-title { color:var(--pb-teal); }
+  .login-box { background:var(--pb-white); box-shadow:0 10px 35px #45322115; }
+  .adm-main { max-width:1080px; }
+  .adm-main > .adm-section:first-child {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+  }
+  .adm-main > .adm-section:first-child > .adm-section-title { grid-column:1/-1; margin-bottom:0; }
+  .adm-main > .adm-section:first-child .app-card { min-width:0; margin-bottom:0; align-items:flex-start; }
+  .app-name, .adm-section-title { color:var(--pb-teal); }
+  .app-url { overflow-wrap:anywhere; }
+  .pb-admin .pb-save-password { background:var(--pb-orange)!important; color:white!important; }
+  .pb-kitchen .pb-history-origin { background:var(--pb-blue-soft)!important; color:var(--blue)!important; }
+  .pb-kitchen .pb-history-cancel { background:var(--pb-orange-soft)!important; color:var(--pb-orange)!important; border-color:var(--pb-orange)!important; }
+  .pb-kitchen .pb-history-delete { background:var(--pb-red-soft)!important; color:var(--red)!important; border-color:var(--red)!important; }
+
+  @media(max-width:760px) {
+    .adm-main > .adm-section:first-child { grid-template-columns:1fr; }
+    .pb-client .hero-content { padding-inline:14px; }
+  }
+  @media(max-width:390px) {
+    .hlogo, .hdr img, .adm-logo { width:45px; height:45px; }
+    .pb-client .hero-content { gap:12px; }
+    .pb-client .hero-sub { font-size:13px; }
+  }
+}
+
+@media screen {
+  .pb-admin #ov-senha { background:#312a2180 !important; }
+  .pb-admin #senha-erro { background:var(--pb-red-soft)!important;color:var(--red)!important; }
+  .pb-admin .action-btn { color:inherit;font-family:inherit; }
+  .app-card .app-arrow { color:var(--pb-teal); }
+  .pb-client .hero-name { margin:0; }
+  .pb-client .hero-sub { margin:.35em 0 0; }
+}

@@ -1,0 +1,11 @@
+POINT BREAK — ATUALIZAÇÃO
+
+Substitua os três HTML de mesmo nome na raiz do repositório. Mantenha o restante do repositório, incluindo o painel admin. As páginas usam a configuração de dados já existente.
+
+IMPRESSÃO PELO CELULAR
+Abra a comanda interna ou a cozinha no Chrome do Android ou no Safari do iPhone. Escolha a bobina de 58 ou 80 mm e toque em Imprimir. No diálogo do telefone, selecione a impressora e confira também o tamanho do papel, se houver essa opção.
+No Android, a impressora precisa aparecer em um serviço de impressão compatível. No iPhone, precisa aparecer no AirPrint. Impressoras USB exclusivas e alguns modelos Bluetooth podem exigir uma integração específica. O botão abre o diálogo do celular. A impressão automática da cozinha continua dependendo da configuração da estação.
+Faça um teste com adicionais e observações antes de usar em produção.
+
+AGENDAMENTO
+O cliente pode solicitar uma data futura pelo horário de Brasília. A solicitação entra na fila imediatamente, com o horário marcado na cozinha e na comanda impressa na cozinha. A equipe confirma a disponibilidade e decide quando iniciar o preparo.
