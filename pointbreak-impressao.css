@@ -1,0 +1,31 @@
+#pb-print-dialog {
+  width:min(94vw,460px); max-height:90dvh; padding:0; overflow:auto;
+  border:1px solid #dcd0c1; border-radius:16px; background:#fffdf9; color:#262420;
+  z-index:100000;
+}
+#pb-print-dialog::backdrop { background:#2624209c; }
+#pb-print-dialog .pb-print-controls {
+  position:sticky; top:0; display:grid; grid-template-columns:1fr auto; gap:8px;
+  padding:14px; background:#fffdf9; box-shadow:none; border:0; z-index:1;
+}
+#pb-print-dialog h2 { font-size:18px; margin:0; color:#205653; align-self:center; }
+#pb-print-dialog .pb-print-actions { display:flex; flex-wrap:wrap; gap:8px; grid-column:1/-1; }
+#pb-print-dialog button { padding:8px 11px; min-height:38px; border:0; border-radius:8px; background:#e0eeea; color:#205653; font:inherit; font-weight:700; cursor:pointer; }
+#pb-print-dialog button[data-print] { background:#ac3d14; color:white; }
+#pb-print-dialog p { grid-column:1/-1; margin:0; color:#645b50; font-size:13px; }
+#pb-print-dialog p:empty { display:none; }
+#pb-print-dialog .pb-print-receipt { width:calc(var(--pb-paper-width) - 6mm); max-width:100%; margin:8px auto 16px; overflow-wrap:anywhere; }
+#pb-print-dialog .pb-print-receipt > div { width:100%!important; max-width:none!important; box-sizing:border-box; }
+#pb-print-dialog .pb-print-receipt table { width:100%; }
+@media print {
+  html.pb-ticket-open, html.pb-ticket-open body { margin:0!important; height:auto!important; overflow:visible!important; background:white!important; }
+  html.pb-ticket-open body:has(#pb-print-dialog[open]) > :not(#pb-print-dialog) { display:none!important; }
+  html.pb-ticket-open body:has(#pb-print-dialog[open]) > #pb-print-dialog {
+    display:block!important; position:static!important; width:auto!important; max-height:none!important;
+    max-width:none!important; overflow:visible!important; background:white!important;
+    border:0!important; box-shadow:none!important; margin:0 auto!important; padding:0!important;
+  }
+  #pb-print-dialog::backdrop, #pb-print-dialog .pb-print-controls { display:none!important; }
+  #pb-print-dialog .pb-print-receipt { margin:0 auto; }
+  @page { margin:2mm; size:auto; }
+}

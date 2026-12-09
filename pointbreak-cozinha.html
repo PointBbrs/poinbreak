@@ -296,6 +296,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
 <link rel="stylesheet" href="./pointbreak-acesso.css">
+<link rel="stylesheet" href="./pointbreak-impressao.css">
 </head>
 <body class="pb-kitchen">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -768,7 +769,7 @@ function imprimirAutomatico(p) {
   var pa = document.getElementById('print-area');
   const agendamento = horarioAgendado(p);
   pa.innerHTML = agendamento ? '<div class="pb-receipt-inner"><b>AGENDADO PARA '+agendamento+'</b>'+receipt+'</div>' : receipt;
-  imprimirCupomPointBreak();
+  imprimirCupomPointBreak(true);
 }
 
 function verificarNovosPedidos(lista) {
@@ -818,13 +819,21 @@ window.addEventListener('appinstalled',()=>{const b=document.getElementById('btn
 function instalarApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;}}
 </script>
 <script>
-function imprimirCupomPointBreak(){
+function imprimirCupomPointBreak(automatico = false){
  const area=document.getElementById('print-area');
- if(!area || !area.hasChildNodes()) return;
  const paper=document.getElementById('pb-paper');
- document.documentElement.style.setProperty('--pb-ticket',paper && paper.value==='80'?'72mm':'48mm');
- window.print();
+ const largura=paper && paper.value==='80'?80:58;
+ if (automatico) {
+   if (area && area.hasChildNodes() && typeof window.print === 'function') {
+     document.documentElement.style.setProperty('--pb-ticket', largura===80?'72mm':'48mm');
+     window.print();
+   }
+   return;
+ }
+ PointBreakPrint.mostrar(area, largura);
 }
-</script></body>
+</script><script src="./pointbreak-impressao.js?v=1"></script>
+</body>
 </html>
+
 
