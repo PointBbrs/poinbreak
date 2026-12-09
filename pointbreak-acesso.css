@@ -22,3 +22,6 @@
 #pb-login-status { min-height:1em; font-size:13px; color:#912f2b; margin:4px 0 0; }
 @media print { #pb-staff-login { display:none!important; } }
 
+
+#pb-verify-email { background:#e0eeea; color:#205653; }
+#pb-verify-email[hidden] { display:none; }

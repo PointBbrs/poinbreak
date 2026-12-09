@@ -1,13 +1,13 @@
 (function () {
   'use strict';
   const config = {
-  apiKey: "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9",
-  authDomain: "pointbreak-426d2.firebaseapp.com",
-  databaseURL: "https://pointbreak-426d2-default-rtdb.firebaseio.com",
-  projectId: "pointbreak-426d2",
-  storageBucket: "pointbreak-426d2.firebasestorage.app",
-  messagingSenderId: "1057881922750",
-  appId: "1:1057881922750:web:c37b5fb65c3065"
+  "apiKey": "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9AUPjXw",
+  "authDomain": "pointbreak-426d2.firebaseapp.com",
+  "databaseURL": "https://pointbreak-426d2-default-rtdb.firebaseio.com",
+  "projectId": "pointbreak-426d2",
+  "storageBucket": "pointbreak-426d2.firebasestorage.app",
+  "messagingSenderId": "1057881922750",
+  "appId": "1:1057881922750:web:ca0d7412a40c4f706d52ef"
 };
   const staff = document.documentElement.dataset.pbGate === 'locked';
   const sdk = window.firebase;
@@ -57,6 +57,8 @@
     const senha = document.getElementById('pb-password');
     const submit = document.getElementById('pb-login-submit');
     const message = document.getElementById('pb-login-status');
+    const verify = document.getElementById('pb-verify-email');
+    let sessionVersion = 0;
     let roleRef = null;
     let busy = false;
 
@@ -83,16 +85,45 @@
         await auth.signInWithEmailAndPassword(email.value.trim(), senha.value);
         senha.value = '';
       } catch (error) {
-        message.textContent = error.code === 'auth/network-request-failed'
-          ? 'Sem conexão com o Firebase. Tente novamente.'
-          : 'Não foi possível entrar. Confira o e-mail e a senha.';
+        const messages = {
+          'auth/network-request-failed': 'Sem conexão com o Firebase. Tente novamente.',
+          'auth/invalid-api-key': 'A chave da configuração do Firebase foi recusada.',
+          'auth/app-not-authorized': 'O Firebase recusou o acesso deste aplicativo.',
+          'auth/unauthorized-domain': 'O Firebase recusou o domínio deste site.',
+          'auth/operation-not-allowed': 'O login por e-mail e senha não está habilitado neste projeto.',
+          'auth/too-many-requests': 'Muitas tentativas. Aguarde antes de tentar novamente.',
+          'auth/user-disabled': 'Esta conta está desativada no Firebase.'
+        };
+        const code = typeof error.code === 'string' && /^auth\/[a-z-]+$/.test(error.code) ? error.code : '';
+        message.textContent = (messages[code] || 'Não foi possível entrar. Confira o e-mail e a senha do Firebase.')
+          + (code ? ' (' + code + ')' : '');
       } finally {
         busy = false;
         submit.disabled = false;
       }
     });
 
-    auth.onAuthStateChanged(user => {
+    verify.addEventListener('click', async () => {
+      const user = auth.currentUser;
+      if (!user || user.emailVerified || verify.disabled) return;
+      verify.disabled = true;
+      try {
+        await user.sendEmailVerification();
+        if (auth.currentUser?.uid === user.uid) {
+          message.textContent = 'Link enviado. Abra o e-mail e recarregue esta página depois de verificar.';
+        }
+      } catch (error) {
+        if (auth.currentUser?.uid === user.uid) {
+          message.textContent = 'Não foi possível enviar o link. Confira a caixa de entrada ou tente novamente mais tarde.';
+        }
+      } finally {
+        verify.disabled = false;
+      }
+    });
+
+    auth.onAuthStateChanged(async user => {
+      const version = ++sessionVersion;
+      verify.hidden = true;
       if (roleRef) {
         roleRef.off();
         roleRef = null;
@@ -104,6 +135,21 @@
       }
 
       const uid = user.uid;
+      const isCurrent = () => sessionVersion === version && auth.currentUser?.uid === uid;
+      try {
+        if (!user.emailVerified) await user.reload();
+        if (!isCurrent()) return;
+        if (!user.emailVerified) {
+          verify.hidden = false;
+          message.textContent = 'Verifique o e-mail desta conta para entrar.';
+          return;
+        }
+        await user.getIdToken(true);
+      } catch (error) {
+        if (isCurrent()) message.textContent = 'Não foi possível confirmar a sessão. Recarregue a página.';
+        return;
+      }
+      if (!isCurrent()) return;
       roleRef = database.ref('_acessoAdmin');
       roleRef.on('value', () => {
         if (auth.currentUser?.uid !== uid) return;
