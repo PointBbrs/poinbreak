@@ -1,0 +1,136 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "pedidos": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true",
+      "$pedido": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && $pedido.matches(/^[A-Za-z0-9_-]{20}$/) && newData.child('uid').val() === $pedido && newData.child('status').val() === 'aguardando' && newData.child('origem').val() === 'cliente'",
+        ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.hasChildren(['uid','comanda','nome','tel','pagto','entrega','frete','total','hora','timestamp','status','origem','itens']) && ((newData.child('entrega').val() === 'retirada' && newData.child('frete').val() === 0) || (newData.child('entrega').val() === 'delivery' && newData.child('bairro').isString() && newData.child('bairro').val().length > 0 && newData.child('end').isString() && newData.child('end').val().length > 0)))",
+        "uid": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val() === $pedido)"
+        },
+        "comanda": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().matches(/^[0-9]{3,4}$/))"
+        },
+        "nome": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 120 && newData.val().matches(/^[^<>]*$/))"
+        },
+        "tel": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 30 && newData.val().matches(/^[^<>]*$/))"
+        },
+        "bairro": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 0 && newData.val().length <= 150 && newData.val().matches(/^[^<>]*$/))"
+        },
+        "end": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 0 && newData.val().length <= 300 && newData.val().matches(/^[^<>]*$/))"
+        },
+        "obs": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 0 && newData.val().length <= 500 && newData.val().matches(/^[^<>]*$/))"
+        },
+        "pagto": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && (newData.val() === \"Dinheiro\" || newData.val() === \"PIX\" || newData.val() === \"Cartão de Débito\" || newData.val() === \"Cartão de Crédito\"))"
+        },
+        "entrega": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && (newData.val() === \"retirada\" || newData.val() === \"delivery\"))"
+        },
+        "frete": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000)"
+        },
+        "total": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000)"
+        },
+        "hora": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().matches(/^[0-9]{2}:[0-9]{2}$/))"
+        },
+        "timestamp": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= now - 300000 && newData.val() <= now + 5000)"
+        },
+        "agendadoPara": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && (newData.val() === 0 || newData.val() > now))"
+        },
+        "status": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && (newData.val() === \"aguardando\"))"
+        },
+        "origem": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && (newData.val() === \"cliente\"))"
+        },
+        "itens": {
+          ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.hasChildren(['0']))",
+          "$linha": {
+            ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || ($linha.matches(/^(0|[1-9][0-9]?)$/) && newData.hasChildren(['nome','qty','subtotal']))",
+            "nome": {
+              ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 130 && newData.val().matches(/^[^<>]*$/))"
+            },
+            "qty": {
+              ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= 1 && newData.val() <= 200)"
+            },
+            "subtotal": {
+              ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000)"
+            },
+            "removed": {
+              "$item": {
+                ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || ($item.matches(/^(0|[1-9][0-9]?)$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 130 && newData.val().matches(/^[^<>]*$/))"
+              }
+            },
+            "acaiAcomp": {
+              "$item": {
+                ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || ($item.matches(/^(0|[1-9][0-9]?)$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 130 && newData.val().matches(/^[^<>]*$/))"
+              }
+            },
+            "obs": {
+              ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 0 && newData.val().length <= 500 && newData.val().matches(/^[^<>]*$/))"
+            },
+            "sabor": {
+              ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 0 && newData.val().length <= 130 && newData.val().matches(/^[^<>]*$/))"
+            },
+            "extras": {
+              "$extra": {
+                ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || ($extra.matches(/^(0|[1-9][0-9]?)$/) && newData.hasChildren(['nome','preco']))",
+                "nome": {
+                  ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 130 && newData.val().matches(/^[^<>]*$/))"
+                },
+                "preco": {
+                  ".validate": "(auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true) || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000)"
+                },
+                "$outro": {
+                  ".validate": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
+                }
+              }
+            },
+            "$outro": {
+              ".validate": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
+            }
+          }
+        },
+        "$outro": {
+          ".validate": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
+        }
+      }
+    },
+    "_acessoAdmin": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
+    },
+    "cardapio": {
+      ".read": true,
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
+    },
+    "fotos": {
+      ".read": true,
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true",
+      "$foto": {
+        ".validate": "newData.hasChildren(['d','t'])",
+        "d": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 400000"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
