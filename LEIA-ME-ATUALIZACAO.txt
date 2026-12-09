@@ -70,3 +70,12 @@ pelo navegador (limite da Apple): use Compartilhar e o app da impressora.
 TESTE ANTES DE DIVULGAR
 Faça um pedido de teste pelo celular (com agendamento, açaí e observação) e
 confira se ele aparece na cozinha.
+
+
+COMANDA IMPRESSA (novo modelo)
+- Saiu o cabecalho antigo "CARNAPIN — LANCHERIA" (sobra de outro sistema).
+- Agora: POINT BREAK no topo, numero do pedido grande, ONLINE/BALCAO e
+  DELIVERY/RETIRADA, quadro "AGENDADO PARA" quando for agendado,
+  itens em negrito com o que TIRAR em MAIUSCULAS, adicionais, acompanhamentos
+  do acai, observacao do pedido separada, subtotal/frete/TOTAL grande.
+- O mesmo modelo serve a cozinha, a impressao automatica e o balcao (comandas).

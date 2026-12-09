@@ -898,44 +898,16 @@ function gerarImpressao() {
   var agora = new Date();
   var data = agora.toLocaleDateString('pt-BR');
   var hora = agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  var linhas = ''; var total = 0;
-  cart.forEach(function(e) {
-    var et = e.extras.reduce(function(s,x){return s+x.preco;},0);
-    var sub = (e.item.preco+et)*e.qty; total += sub;
-    linhas += '<div style="display:flex;justify-content:space-between;margin:2px 0"><span>'+e.qty+'x '+e.item.nome+'</span><span><b>R$ '+sub.toFixed(2).replace('.',',')+'</b></span></div>';
-    if (e.removed&&e.removed.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">❌ '+e.removed.join(', ')+'</div>';
-    if (e.extras&&e.extras.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">✅ '+e.extras.map(function(x){return x.nome;}).join(', ')+'</div>';
-    if (e.acaiAcomp&&e.acaiAcomp.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">🫐 '+e.acaiAcomp.join(', ')+'</div>';
-    if (e.sabor) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">Sabor: '+e.sabor+'</div>';
-    if (e.obs) linhas += '<div style="font-size:10px;padding-left:8px;color:#555;font-style:italic">📝 '+e.obs+'</div>';
-  });
   var frete = entrega==='delivery'&&freteSet?freteVal:0;
-  if (frete>0) { total+=frete; linhas+='<div style="display:flex;justify-content:space-between;margin:2px 0"><span>🛵 Frete</span><span>R$ '+frete.toFixed(2).replace('.',',')+'</span></div>'; }
-  document.getElementById('print-area').innerHTML =
-    '<div style="font-family:Courier New,monospace;font-size:11px;color:#000;background:#fff;padding:4px;width:54mm">' +
-    '<div style="text-align:center;margin-bottom:8px">' +
-      '<div style="font-size:13px;font-weight:900;letter-spacing:1px">POINT BREAK</div>' +
-      '<div style="font-size:9px;color:#444">CARNAPIN — LANCHERIA</div>' +
-      '<div style="border-top:2px solid #000;margin:5px 0"></div>' +
-      '<div style="font-size:18px;font-weight:900;letter-spacing:2px">COMANDA #'+cmd+'</div>' +
-      '<div style="font-size:9px;color:#444">'+data+' | '+hora+'</div>' +
-    '</div>' +
-    '<div style="border-top:1px dashed #000;margin:5px 0"></div>' +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Cliente</span><span style="font-weight:700">'+nome+'</span></div>' +
-    (tel?'<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Tel</span><span>'+tel+'</span></div>':'') +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Entrega</span><span style="font-weight:700">'+(entrega==='delivery'?'🛵 Delivery':'🏠 Retirada')+'</span></div>' +
-    (entrega==='delivery'?'<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Endereço</span><span>'+end+', '+bairro+'</span></div>':'') +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Pagamento</span><span style="font-weight:700">'+pagto+'</span></div>' +
-    '<div style="border-top:2px solid #000;margin:6px 0 4px;font-weight:900;font-size:11px;letter-spacing:1px">ITENS</div>' +
-    linhas +
-    '<div style="border-top:3px solid #000;margin:6px 0 4px"></div>' +
-    '<div style="display:flex;justify-content:space-between">' +
-      '<span style="font-size:13px;font-weight:900">TOTAL</span>' +
-      '<span style="font-size:17px;font-weight:900">R$ '+total.toFixed(2).replace('.',',')+'</span>' +
-    '</div>' +
-    (obs?'<div style="border-top:1px dashed #000;margin:5px 0;font-size:10px;color:#444">📝 '+obs+'</div>':'') +
-    '<div style="border-top:1px dashed #000;margin:6px 0 4px;text-align:center;font-size:9px;color:#666">Obrigado! @pointbreaklanches</div>' +
-    '</div>';
+  var itens = cart.map(function(e){
+    var et = e.extras.reduce(function(s,x){return s+x.preco;},0);
+    return {nome:e.item.nome,qty:e.qty,subtotal:(e.item.preco+et)*e.qty,removed:e.removed,extras:e.extras,acaiAcomp:e.acaiAcomp||[],sabor:e.sabor,obs:e.obs};
+  });
+  var total = itens.reduce(function(s,i){return s+i.subtotal;},0) + frete;
+  document.getElementById('print-area').innerHTML = PointBreakPrint.cupom({
+    comanda:cmd, origem:'interno', entrega:entrega, nome:nome, tel:tel, end:end, bairro:bairro,
+    pagto:pagto, obs:obs, hora:hora, data:data.slice(0,5), frete:frete, total:total, itens:itens
+  });
 }
 
 function imprimirComanda() {

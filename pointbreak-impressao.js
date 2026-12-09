@@ -205,6 +205,60 @@
     return false;
   }
 
+
+  /* ── Modelo único de comanda (cozinha, impressão automática e balcão) ──
+     Feito para a cozinha ler rápido: número e tipo grandes, itens em destaque,
+     o que tirar em MAIÚSCULAS, observação do pedido separada. */
+  const h = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reais = v => (Number(v) || 0).toFixed(2).replace('.', ',');
+  const lista = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+  const LINHA = '<div style="border-top:1px dashed #000;margin:6px 0"></div>';
+  const LINHA2 = '<div style="border-top:2px solid #000;margin:6px 0"></div>';
+  const par = (a, b, forte, grande) => '<div style="display:flex;justify-content:space-between;margin:2px 0"><span' + (forte ? ' style="font-weight:900"' : '') + '>' + h(a) + '</span><span style="font-weight:' + (forte ? 900 : 700) + (grande ? ';font-size:18px' : '') + '">' + h(b) + '</span></div>';
+  const sub = (t, forte) => '<div style="padding-left:10px;margin:1px 0' + (forte ? ';font-weight:900' : '') + '">' + h(t) + '</div>';
+
+  function cupom(p) {
+    let obsPedido = String(p.obs || '').trim();
+    const itens = lista(p.itens).map(it => {
+      let o = String(it.obs || '');
+      const m = o.match(/^PEDIDO:\s*(.*?)(?:\s\|\s(.*))?$/);
+      if (m) { obsPedido = [obsPedido, m[1]].filter(Boolean).join(' · '); o = m[2] || ''; }
+      const qty = Number(it.qty || it.qtd) || 1;
+      const st = it.subtotal != null ? Number(it.subtotal) : (Number(it.preco) || 0) * qty;
+      return { ...it, qty, subtotal: st, obs: o };
+    });
+    const agendado = Number(p.agendadoPara) > 0 ? new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(Number(p.agendadoPara)).replace(',', '').replace('.', '') : '';
+    const tipo = (p.origem === 'cliente' ? 'ONLINE' : 'BALCÃO') + ' · ' + (p.entrega === 'delivery' ? 'DELIVERY' : 'RETIRADA');
+    const subtotal = itens.reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
+    const quando = p.data || new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    let x = '<div style="font-family:Courier New,monospace;font-size:12px;color:#000;background:#fff;padding:4px">';
+    x += '<div style="text-align:center"><div style="font-size:14px;font-weight:900">POINT BREAK</div><div style="font-size:10px">Lanches · Burger · Açaí</div></div>' + LINHA2;
+    x += '<div style="text-align:center"><div style="font-size:20px;font-weight:900">PEDIDO #' + h(p.comanda || '---') + '</div>';
+    x += '<div style="font-size:13px;font-weight:900">' + h(tipo) + '</div>';
+    if (agendado) x += LINHA2 + '<div style="font-weight:900">AGENDADO PARA</div><div style="font-size:18px;font-weight:900">' + h(agendado) + '</div>' + LINHA2;
+    x += '<div style="font-size:10px">Feito em ' + h(quando) + ' às ' + h(p.hora || '') + '</div></div>' + LINHA;
+    x += '<div><b>' + h(p.nome || 'Cliente') + '</b></div>';
+    if (p.tel) x += '<div>Tel: ' + h(p.tel) + '</div>';
+    if (p.entrega === 'delivery') x += '<div style="font-weight:900;margin-top:4px">ENTREGAR EM:</div><div>' + h(p.end || '') + '</div>' + (p.bairro ? '<div><b>' + h(p.bairro) + '</b></div>' : '');
+    x += LINHA2 + '<div style="font-weight:900">ITENS</div>';
+    itens.forEach(it => {
+      x += '<div style="display:flex;justify-content:space-between;margin:6px 0 1px;font-weight:900;font-size:13px"><span>' + h((it.qty || 1) + 'x ' + String(it.nome || '').toUpperCase()) + '</span><span>' + reais(it.subtotal) + '</span></div>';
+      if (it.sabor) x += sub('Sabor: ' + it.sabor);
+      const rem = lista(it.removed).filter(Boolean), ext = lista(it.extras).map(e => e && (e.nome || e.n || (typeof e === 'string' ? e : ''))).filter(Boolean), ac = lista(it.acaiAcomp).filter(Boolean);
+      if (rem.length) x += sub('SEM: ' + rem.join(', ').toUpperCase(), true);
+      if (ext.length) x += sub('+ ' + ext.join(', '), true);
+      if (ac.length) x += sub('Acomp: ' + ac.join(', '));
+      if (it.obs) x += sub('Obs: ' + it.obs);
+    });
+    if (obsPedido) x += LINHA + '<div style="font-weight:900">OBS DO PEDIDO:</div><div>' + h(obsPedido) + '</div>';
+    x += LINHA2;
+    if (Number(p.frete) > 0) x += par('Subtotal', 'R$ ' + reais(subtotal)) + par('Frete', 'R$ ' + reais(p.frete));
+    x += par('TOTAL', 'R$ ' + reais(p.total != null ? p.total : subtotal + (Number(p.frete) || 0)), true, true);
+    x += par('Pagamento', p.pagto || '-');
+    x += LINHA + '<div style="text-align:center;font-size:10px"><div>WhatsApp (51) 99847-5100</div><div>@pointbreaklanches</div></div></div>';
+    return x;
+  }
+
   function abrir(area, largura) {
     if (document.documentElement.dataset.pbGate === 'locked') return;
     if (!area || !area.textContent.trim()) {
@@ -320,7 +374,7 @@
     abrir(area, largura);
   }
 
-  window.PointBreakPrint = Object.freeze({ abrir, mostrar, automatico, linhasCupom, escpos, btConectado });
+  window.PointBreakPrint = Object.freeze({ abrir, mostrar, automatico, linhasCupom, escpos, btConectado, cupom });
 })();
 
 
