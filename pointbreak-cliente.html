@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261209-6"></script>
+<script src="./pointbreak-cardapio.js?v=20261209-7"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -514,7 +514,7 @@ function abrirItem(id,uid){
   if(item.sabores)h+=`<div class="grp"><div class="grp-t">Sabor<span class="req">Escolha 1</span></div><div class="chips">${item.sabores.map(s=>`<button type="button" class="chip" data-sabor="${esc(s)}" aria-pressed="${pers.sabor===s}">${esc(s)}</button>`).join('')}</div></div>`;
   if(!item.isAcai&&item.ingr.length)h+=`<div class="grp"><div class="grp-t">Tirar algum ingrediente? <small>toque para retirar</small></div><div class="chips">${item.ingr.map(i=>`<button type="button" class="chip rm" data-rm="${esc(i)}" aria-pressed="${pers.removed.includes(i)}">${esc(i)}</button>`).join('')}</div></div>`;
   if(!item.isAcai&&item.adicionais.length)h+=`<div class="grp"><div class="grp-t">Adicionais</div><div class="chips">${item.adicionais.map(a=>chipExtra(a)).join('')}</div></div>`;
-  h+=`<label class="field grp"><span>Observação do item</span><textarea class="inp" id="i-obs" rows="2" placeholder="Ex.: bem passado, molho à parte">${esc(pers.obs)}</textarea></label>`;
+  if(item.cat!=='bebidas')h+=`<label class="field grp"><span>Observação do item</span><textarea class="inp" id="i-obs" rows="2" placeholder="Ex.: bem passado, molho à parte">${esc(pers.obs)}</textarea></label>`;
   $('item-body').innerHTML=h;$('item-body').scrollTop=0;
   observarFotos($('item-body'));
   $('item-add').firstChild.textContent=ed?'Salvar ':'Adicionar ';
@@ -603,7 +603,7 @@ function abrirCheckout(){
   if(!$('f-nome').value&&salvo.nome)$('f-nome').value=salvo.nome;
   if(!$('f-tel').value&&salvo.tel)$('f-tel').value=salvo.tel;
   if(!$('f-end').value&&salvo.end)$('f-end').value=salvo.end;
-  if(!bairro&&salvo.bairro&&C.BAIRROS.some(b=>b.nome===salvo.bairro)){bairro=salvo.bairro;freteVal=C.BAIRROS.find(b=>b.nome===bairro).valor;}
+  if(!bairro&&salvo.bairro&&BAIRROS.some(b=>b.nome===salvo.bairro)){bairro=salvo.bairro;freteVal=BAIRROS.find(b=>b.nome===bairro).valor;}
   $('ck-form').hidden=false;$('ck-ok').hidden=true;$('ck-foot').hidden=false;$('ck-title').textContent='Seu pedido';
   $('ck-err').hidden=true;$('ck-fail').innerHTML='';
   desenharCheckout();abrir('ov-ck');$('ck-body').scrollTop=0;
@@ -622,13 +622,22 @@ function desenharCheckout(){
   $('troco-f').hidden=pagto!=='Dinheiro';
   $('ck-val').textContent=brl(total());
 }
-(function montarBairros(){
-  const grupos={};C.BAIRROS.forEach(b=>(grupos[b.valor]=grupos[b.valor]||[]).push(b.nome));
+let BAIRROS=C.BAIRROS;
+function montarBairros(){
+  const grupos={};BAIRROS.forEach(b=>(grupos[b.valor]=grupos[b.valor]||[]).push(b.nome));
   $('f-bairro').innerHTML='<option value="">Selecione o bairro</option>'+Object.keys(grupos).sort((a,b)=>a-b).map(v=>
     `<optgroup label="Frete ${brl(v)}">${grupos[v].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
-})();
+  $('f-bairro').value=bairro;
+}
+montarBairros();
+/* Tabela de frete do painel: se mudar com o pedido aberto, o valor do bairro escolhido acompanha. */
+C.ouvirFrete(DB,(faixas,lista)=>{
+  BAIRROS=lista;montarBairros();
+  if(bairro){const b=BAIRROS.find(x=>x.nome===bairro);if(b)freteVal=b.valor;else{bairro='';freteVal=0;}}
+  if($('ov-ck').classList.contains('on')&&!enviado)desenharCheckout();
+});
 $('seg-entrega').addEventListener('click',e=>{const b=e.target.closest('[data-entrega]');if(!b)return;entrega=b.dataset.entrega;limparErro(b.parentNode);desenharCheckout();});
-$('f-bairro').addEventListener('change',e=>{bairro=e.target.value;const b=C.BAIRROS.find(x=>x.nome===bairro);freteVal=b?b.valor:0;limparErro(e.target);desenharCheckout();});
+$('f-bairro').addEventListener('change',e=>{bairro=e.target.value;const b=BAIRROS.find(x=>x.nome===bairro);freteVal=b?b.valor:0;limparErro(e.target);desenharCheckout();});
 $('seg-quando').addEventListener('click',e=>{const b=e.target.closest('[data-quando]');if(!b)return;quando=b.dataset.quando;desenharCheckout();});
 $('pagtos').addEventListener('click',e=>{const b=e.target.closest('[data-pagto]');if(!b)return;pagto=b.dataset.pagto;limparErro(b.parentNode);desenharCheckout();});
 ['f-nome','f-tel','f-end'].forEach(id=>$(id).addEventListener('input',e=>limparErro(e.target)));
