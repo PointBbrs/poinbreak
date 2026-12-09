@@ -228,7 +228,9 @@ PointBreakFirebase.quandoAdmin(() => {
   /* ───────────────────── PROMOÇÕES ───────────────────── */
   const pr = document.getElementById('gx-promocoes');
   const FORMATOS = { story: { w: 1080, h: 1920, nome: 'Status / Story', sub: '9:16' }, feed: { w: 1080, h: 1350, nome: 'Feed', sub: '4:5' }, quad: { w: 1080, h: 1080, nome: 'Quadrado', sub: '1:1' } };
-  const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', linhas: [{ id: '', preco: '', foto: null }] };
+  const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', tamFoto: 'grande', mostrarDesc: true, linhas: [{ id: '', preco: '', foto: null, desc: '' }] };
+  const TAM_FOTO = { normal: 'Normal', grande: 'Grande', max: 'Máxima' };
+  const descAuto = it => { if (!it) return ''; const t = it.ingr.length ? it.ingr.join(', ') : (it.desc || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
   pr.innerHTML = `<div class="gx-wrap">
     <div class="gx-h"><h2>Promoções do dia</h2><p>Escolha o item, digite o preço da promoção e baixe a imagem pronta para o WhatsApp ou o Instagram.</p></div>
     <div class="gx-promo">
@@ -238,7 +240,10 @@ PointBreakFirebase.quandoAdmin(() => {
         <h4 style="margin-top:18px">2. Textos</h4>
         <label class="gx-f"><span>Título</span><input class="gx-inp" id="gp-tit" maxlength="28" value="${esc(st.titulo)}"></label>
         <label class="gx-f"><span>Chamada (opcional)</span><input class="gx-inp" id="gp-cham" maxlength="40" value="${esc(st.chamada)}" placeholder="Ex.: Só hoje! · Até as 22h"></label>
-        <h4 style="margin-top:18px">3. Formato</h4>
+        <h4 style="margin-top:18px">3. Foto e descrição</h4>
+        <div class="gx-f"><span>Tamanho da foto</span><div class="gx-seg" id="gp-tam">${Object.entries(TAM_FOTO).map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === st.tamFoto}">${n}</button>`).join('')}</div></div>
+        <label class="gx-chk"><input type="checkbox" id="gp-desc" ${st.mostrarDesc ? 'checked' : ''}> Mostrar o que vai no lanche (letra pequena)</label>
+        <h4 style="margin-top:18px">4. Formato</h4>
         <div class="gx-seg" id="gp-fmt">${Object.entries(FORMATOS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === st.formato}">${f.nome}<small>${f.sub}</small></button>`).join('')}</div>
       </div>
       <div class="gx-preview"><canvas id="gp-cv" width="1080" height="1920" aria-label="Prévia da imagem da promoção"></canvas>
@@ -265,6 +270,7 @@ PointBreakFirebase.quandoAdmin(() => {
           <label class="gx-f"><span>Preço da promoção</span><input class="gx-inp" data-campo="preco" inputmode="decimal" value="${esc(l.preco)}" placeholder="${it ? String(it.preco).replace('.', ',') : '0,00'}"></label>
           <label class="gx-f"><span>Foto (opcional)</span><span class="gx-btn sec gx-file" style="width:100%;font-size:14px">${l.foto ? '✓ Foto do dia' : '📷 Usar outra'}<input type="file" accept="image/*" data-campo="foto"></span></label>
         </div>
+        <label class="gx-f" style="margin-top:8px"${st.mostrarDesc ? '' : ' hidden'}><span>O que vai no lanche</span><textarea class="gx-inp" data-campo="desc" rows="2" maxlength="120" placeholder="${esc(descAuto(it) || 'Ex.: pão brioche, hambúrguer 150 g, cheddar')}">${esc(l.desc || '')}</textarea></label>
         <small style="display:block;color:var(--gx-muted);font-size:12.5px;margin-top:6px">${it ? (Number.isFinite(num(l.preco)) && num(l.preco) < it.preco ? 'Aparece “de ' + brl(it.preco) + ' por ' + brl(num(l.preco)) + '”.' : 'Sem preço menor, aparece só o preço normal.') : ''} ${l.foto ? '<a href="#" data-limpafoto="' + k + '">Voltar à foto do catálogo</a>' : ''}</small>
       </div>`;
     }).join('');
@@ -274,22 +280,25 @@ PointBreakFirebase.quandoAdmin(() => {
   $p('gp-linhas').addEventListener('change', async e => {
     const box = e.target.closest('[data-k]'); if (!box) return;
     const l = st.linhas[+box.dataset.k], campo = e.target.dataset.campo;
-    if (campo === 'id') { l.id = e.target.value; l.preco = ''; }
+    if (campo === 'id') { l.id = e.target.value; l.preco = ''; l.desc = ''; }
+    if (campo === 'desc') return;
     if (campo === 'foto' && e.target.files[0]) { try { l.foto = await prepararFoto(e.target.files[0], 900, 0.9); } catch (err) { $p('gp-msg').textContent = 'Não foi possível usar essa imagem.'; } }
     desenharLinhas(); gerar();
   });
   $p('gp-linhas').addEventListener('input', e => {
-    if (e.target.dataset.campo !== 'preco') return;
-    st.linhas[+e.target.closest('[data-k]').dataset.k].preco = e.target.value; gerarDepois();
+    const campo = e.target.dataset.campo; if (campo !== 'preco' && campo !== 'desc') return;
+    st.linhas[+e.target.closest('[data-k]').dataset.k][campo] = e.target.value; gerarDepois();
   });
   $p('gp-linhas').addEventListener('focusout', e => { if (e.target.dataset.campo === 'preco') desenharLinhas(); });
   $p('gp-linhas').addEventListener('click', e => {
     const rm = e.target.closest('[data-rm]'); if (rm) { st.linhas.splice(+rm.dataset.rm, 1); desenharLinhas(); gerar(); }
     const lf = e.target.closest('[data-limpafoto]'); if (lf) { e.preventDefault(); st.linhas[+lf.dataset.limpafoto].foto = null; desenharLinhas(); gerar(); }
   });
-  $p('gp-mais').onclick = () => { st.linhas.push({ id: '', preco: '', foto: null }); desenharLinhas(); };
+  $p('gp-mais').onclick = () => { st.linhas.push({ id: '', preco: '', foto: null, desc: '' }); desenharLinhas(); };
   $p('gp-tit').addEventListener('input', e => { st.titulo = e.target.value; gerarDepois(); });
   $p('gp-cham').addEventListener('input', e => { st.chamada = e.target.value; gerarDepois(); });
+  $p('gp-tam').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; st.tamFoto = b.dataset.t; $p('gp-tam').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
+  $p('gp-desc').addEventListener('change', e => { st.mostrarDesc = e.target.checked; desenharLinhas(); gerar(); });
   $p('gp-fmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.formato = b.dataset.f; $p('gp-fmt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
 
   /* ── desenho da arte ── */
@@ -381,27 +390,39 @@ PointBreakFirebase.quandoAdmin(() => {
       g.fillText('Escolha um item ao lado', W / 2, (topo + base) / 2);
     } else if (linhas.length === 1) {
       const l = linhas[0], it = l.item, pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
-      const txtH = st.formato === 'quad' ? 330 : st.formato === 'feed' ? 420 : 520;
-      const fh = Math.max(200, base - topo - txtH), fw = Math.min(W - M * 2, st.formato === 'story' ? fh * 1.05 : fh * 1.25);
-      quadroFoto(g, fotos[0], it.cat, (W - fw) / 2, topo, fw, fh, 44);
-      let y = topo + fh + 28;
+      const quad = st.formato === 'quad', tam = st.tamFoto;
+      const escala = tam === 'max' ? 0.72 : tam === 'grande' ? 0.85 : 1;
+      const nome = it.nome.toUpperCase();
+      const npx = caber(g, nome, 900, Math.round((quad ? 92 : 112) * escala), W - M * 2, true);
+      const dpx = quad ? 26 : 30;
+      const descTxt = st.mostrarDesc ? (String(l.desc || '').trim() || descAuto(it)) : '';
+      g.font = F(600, dpx); const dLin = descTxt ? quebrar(g, descTxt, W - M * 2 - 40, quad ? 1 : st.formato === 'feed' ? 2 : 3) : [];
+      const ppx = Math.round((quad ? 150 : 190) * escala);
+      const txtH = (st.chamada ? 64 : 0) + npx * 0.95 + dLin.length * (dpx + 10) + (temDe ? 70 : 20) + ppx * 0.95 + 24;
+      const fTopo = tam === 'max' ? topo - 16 : topo, fh = Math.max(200, base - fTopo - 28 - txtH);
+      let fw, fx, raio = 44;
+      if (tam === 'max') { fw = W; fx = 0; raio = 0; }
+      else if (tam === 'grande') { fw = W - M * 2; fx = M; }
+      else { fw = Math.min(W - M * 2 - 140, fh * (st.formato === 'story' ? 0.95 : 1.15)); fx = (W - fw) / 2; }
+      if (raio) quadroFoto(g, fotos[0], it.cat, fx, fTopo, fw, fh, raio);
+      else {
+        quadroFoto(g, fotos[0], it.cat, fx - 20, fTopo, fw + 40, fh, 1);
+        const sombra = g.createLinearGradient(0, fTopo + fh - 120, 0, fTopo + fh); sombra.addColorStop(0, '#11131600'); sombra.addColorStop(1, '#111316cc');
+        g.fillStyle = sombra; g.fillRect(0, fTopo + fh - 120, W, 120);
+        g.fillStyle = '#e5561a'; g.fillRect(0, fTopo + fh - 8, W, 8);
+      }
+      let y = fTopo + fh + 28;
       if (st.chamada) {
         g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
         g.fillStyle = '#23a99f'; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
         g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
         y += 64;
       }
-      const npx = caber(g, it.nome.toUpperCase(), 900, st.formato === 'quad' ? 92 : 112, W - M * 2, true);
       g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      y += npx * 0.95; g.fillText(it.nome.toUpperCase(), W / 2, y);
-      const desc = it.desc || it.ingr.join(', ');
-      if (desc && st.formato !== 'quad') {
-        g.font = F(600, 34); g.fillStyle = '#c9c3ba';
-        quebrar(g, desc, W - M * 2 - 40, 2).forEach(t => { y += 46; g.fillText(t, W / 2, y); });
-      }
-      const ppx = st.formato === 'quad' ? 150 : 190;
-      const yPreco = Math.min(base, y + (temDe ? 70 : 20) + ppx * 0.95);
-      if (temDe) riscado(g, 'DE ' + brl(it.preco), W / 2, yPreco - ppx * 1.08, 44, 'center');
+      y += npx * 0.95; g.fillText(nome, W / 2, y);
+      if (dLin.length) { g.font = F(600, dpx); g.fillStyle = '#c9c3ba'; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
+      if (temDe) { y += 60; riscado(g, 'DE ' + brl(it.preco), W / 2, y, 40, 'center'); }
+      const yPreco = Math.min(base, y + (temDe ? 10 : 20) + ppx * 0.95);
       preco(g, promo, W / 2, yPreco, ppx, '#ffbe1a', 'center');
     } else {
       // vários itens: uma faixa por item
@@ -411,17 +432,26 @@ PointBreakFirebase.quandoAdmin(() => {
         g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), M + 22, topo + 22);
       }
       const y0 = topo + (st.chamada ? 74 : 0), gap = 22, n = linhas.length;
-      const rh = Math.min(st.formato === 'story' ? 330 : 260, (base - y0 - gap * (n - 1)) / n);
+      const rmax = (st.formato === 'story' ? 330 : 260) * (st.tamFoto === 'max' ? 1.6 : st.tamFoto === 'grande' ? 1.3 : 1);
+      const rh = Math.min(rmax, (base - y0 - gap * (n - 1)) / n);
       linhas.forEach((l, k) => {
         const it = l.item, y = y0 + k * (rh + gap), pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
         g.fillStyle = '#ffffff10'; rr(g, M, y, W - M * 2, rh, 28); g.fill();
-        const fs = rh - 28; quadroFoto(g, fotos[k], it.cat, M + 14, y + 14, fs, fs, 22);
-        const x = M + 14 + fs + 30, larg = W - M - 30 - x;
+        const fs = rh - 28, fwl = st.tamFoto === 'max' ? (W - M * 2) * 0.52 : st.tamFoto === 'grande' ? Math.max(fs, (W - M * 2) * 0.42) : fs;
+        quadroFoto(g, fotos[k], it.cat, M + 14, y + 14, fwl, fs, 22);
+        const x = M + 14 + fwl + 30, larg = W - M - 30 - x;
         const npx = caber(g, it.nome.toUpperCase(), 900, Math.min(64, rh * 0.24), larg, true);
         g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         g.fillText(it.nome.toUpperCase(), x, y + 24 + npx);
         const ppx = Math.min(110, rh * 0.38);
-        if (temDe) riscado(g, 'DE ' + brl(it.preco), x, y + 24 + npx + Math.min(34, rh * 0.12) + 10, Math.min(34, rh * 0.12), 'left');
+        let yt = y + 24 + npx;
+        const dTxt = st.mostrarDesc ? (String(l.desc || '').trim() || descAuto(it)) : '';
+        const espaco = rh - 24 - npx - Math.min(110, rh * 0.38) - 26 - (temDe ? Math.min(34, rh * 0.12) + 14 : 0);
+        if (dTxt && espaco >= 34) {
+          const dpx = Math.round(Math.min(28, rh * 0.09)); g.font = F(600, dpx); g.fillStyle = '#c9c3ba';
+          quebrar(g, dTxt, larg, Math.max(1, Math.min(3, Math.floor(espaco / (dpx + 8))))).forEach(t => { yt += dpx + 8; g.fillText(t, x, yt); });
+        }
+        if (temDe) riscado(g, 'DE ' + brl(it.preco), x, yt + Math.min(34, rh * 0.12) + 10, Math.min(34, rh * 0.12), 'left');
         preco(g, promo, x, y + rh - 26, ppx, '#ffbe1a', 'left');
       });
     }
