@@ -270,14 +270,15 @@
     dialog.id = 'pb-print-dialog';
     dialog.setAttribute('aria-labelledby','pb-print-title');
     dialog.style.setProperty('--pb-paper-width', largura+'mm');
-    dialog.innerHTML = '<header class="pb-print-controls"><h2 id="pb-print-title">Imprimir comanda</h2><button type="button" data-close aria-label="Fechar">✕</button>'
-      + '<div class="pb-print-actions">'
+    dialog.innerHTML = '<header class="pb-print-head"><h2 id="pb-print-title">Imprimir comanda</h2><button type="button" data-close aria-label="Fechar">✕</button></header>'
+      + '<div class="pb-print-paper"><div class="pb-print-receipt"></div></div>'
+      + '<footer class="pb-print-controls"><div class="pb-print-actions">'
       + '<button type="button" data-bt class="pb-main">🖨️ Imprimir na térmica (Bluetooth)</button>'
       + '<button type="button" data-rawbt>📲 Imprimir pelo app RawBT</button>'
       + '<button type="button" data-sys>Outra impressora (Wi-Fi / AirPrint)</button>'
       + '<button type="button" data-pdf>Compartilhar PDF</button>'
       + '<button type="button" data-btnova class="pb-link">Trocar impressora Bluetooth</button>'
-      + '</div><p data-dica></p><p role="status" data-print-status></p></header><div class="pb-print-receipt"></div>';
+      + '</div><p role="status" data-print-status></p><p data-dica></p></footer>';
     const receipt = dialog.querySelector('.pb-print-receipt');
     for (const child of area.childNodes) {
       const clean = receiptNode(child);
@@ -348,7 +349,7 @@
     if (appleMobile) {
       q('[data-sys]').hidden = true;
       q('[data-pdf]').classList.add('pb-main');
-      q('[data-pdf]').textContent = '🖨️ Imprimir (Compartilhar > app da impressora)';
+      q('[data-pdf]').textContent = '🖨️ Imprimir ou compartilhar';
       dica.textContent = 'No iPhone o navegador não fala com impressora Bluetooth: toque no botão e escolha o app da sua impressora ou Imprimir.';
     } else if (temBluetooth()) {
       dica.textContent = btConectado()

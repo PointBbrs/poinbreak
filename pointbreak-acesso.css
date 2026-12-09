@@ -1,27 +1,63 @@
 :root[data-pb-gate="locked"] body > :not(#pb-staff-login) { display:none!important; }
 :root[data-pb-gate="open"] #pb-staff-login { display:none; }
 #pb-staff-login {
-  box-sizing:border-box; min-height:100dvh; padding:24px 16px; display:grid;
-  place-items:center; background:radial-gradient(ellipse at top,#dcece7,#f6f1e9 64%);
-  color:#262420; font:inherit; color-scheme:light;
+  --t1:#0b3b38; --t2:#0e6a64; --or:#ff6a1f; --ink:#0f2b2a; --mut:#5d716f;
+  box-sizing:border-box; min-height:100dvh; margin:0; display:grid; grid-template-rows:auto 1fr;
+  background:radial-gradient(120% 60% at 100% 0,#ff6a1f40,transparent 60%),radial-gradient(90% 50% at 0 100%,#2bd4c040,transparent 60%),linear-gradient(160deg,var(--t2),var(--t1));
+  color:var(--ink); font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light;
 }
+#pb-staff-login *, #pb-staff-login *::before { box-sizing:border-box; }
+.pb-access-brand { padding:calc(28px + env(safe-area-inset-top)) 24px 26px; text-align:center; color:#fff; }
+.pb-access-brand img { width:104px; height:104px; object-fit:contain; border-radius:50%; background:#fff; padding:8px; box-shadow:0 10px 30px #0006; margin:0 auto; display:block; }
+.pb-access-tag { margin:12px 0 0; font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#ffd9c4; }
+.pb-access-list { display:none; }
 .pb-access-card {
-  width:min(100%,390px); padding:25px; border:1px solid #dcd0c1; border-radius:20px;
-  background:#fffdf9; box-shadow:0 12px 36px #45322115;
+  width:100%; padding:28px 22px calc(24px + env(safe-area-inset-bottom)); background:#fff;
+  border-radius:28px 28px 0 0; box-shadow:0 -10px 40px #0003; display:flex; flex-direction:column;
 }
-.pb-access-card img { display:block; width:90px; height:auto; margin:0 auto 12px; }
-.pb-access-card h1 { color:#205653; font-size:24px; text-align:center; margin:0 0 5px; }
-.pb-access-card > p { color:#645b50; font-size:14px; text-align:center; margin:0 0 18px; }
-.pb-access-card form { display:grid; gap:7px; }
-.pb-access-card label { font-size:14px; font-weight:700; }
-.pb-access-card input { padding:11px 12px; border:1px solid #b9ab9a; border-radius:9px; color:#262420; background:#fff; width:100%; font:inherit; }
-.pb-access-card button, .pb-logout { border:1px solid transparent; border-radius:9px; padding:10px 13px; font:inherit; font-weight:750; cursor:pointer; }
-.pb-access-card button { margin-top:8px; background:#ac3d14; color:white; }
-.pb-logout { flex-shrink:0; background:#e0eeea; color:#205653; padding:8px 10px; font-size:13px; }
-.pb-access-card button:disabled { opacity:.65; cursor:default; }
-#pb-login-status { min-height:1em; font-size:13px; color:#912f2b; margin:4px 0 0; }
+.pb-access-eyebrow { align-self:flex-start; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--t2); background:#e3f4f1; padding:5px 10px; border-radius:99px; }
+.pb-access-card h1 { margin:12px 0 4px; font-size:30px; line-height:1.1; font-weight:900; color:var(--ink); letter-spacing:-.01em; text-align:left; }
+.pb-access-card > p { margin:0 0 22px; color:var(--mut); font-size:15px; text-align:left; }
+.pb-access-card form { display:grid; gap:6px; }
+.pb-access-card label { font-size:14px; font-weight:800; color:var(--ink); margin-top:8px; }
+.pb-access-card input {
+  width:100%; height:52px; padding:0 14px; border:1.5px solid #cfdedb; border-radius:14px; background:#f6faf9;
+  color:var(--ink); font:inherit; font-size:16px; outline:none; transition:border-color .15s, box-shadow .15s, background .15s;
+}
+.pb-access-card input::placeholder { color:#9aaeab; }
+.pb-access-card input:focus { border-color:var(--t2); background:#fff; box-shadow:0 0 0 4px #0e6a6422; }
+.pb-pass { position:relative; }
+.pb-pass input { padding-right:92px; }
+.pb-access-card .pb-eye { position:absolute; right:6px; top:6px; height:40px; margin:0; padding:0 12px; border-radius:10px; background:transparent; color:var(--t2); font-size:14px; font-weight:800; }
+.pb-access-card .pb-eye:hover { background:#e3f4f1; }
+.pb-access-card button, .pb-logout { border:1px solid transparent; border-radius:14px; font:inherit; font-weight:800; cursor:pointer; }
+#pb-login-submit {
+  margin-top:18px; height:54px; background:var(--or); color:#fff; font-size:17px; letter-spacing:.01em;
+  box-shadow:0 8px 20px #ff6a1f55; transition:transform .1s, box-shadow .15s, opacity .15s;
+}
+#pb-login-submit:hover { box-shadow:0 10px 26px #ff6a1f77; }
+#pb-login-submit:active { transform:translateY(1px); }
+.pb-access-card button:disabled { opacity:.6; cursor:default; box-shadow:none; }
+#pb-verify-email { margin-top:8px; height:46px; background:#e3f4f1; color:var(--t2); }
+#pb-verify-email[hidden] { display:none; }
+#pb-login-status { min-height:0; margin:10px 0 0; font-size:14px; line-height:1.35; color:#9a2b1d; }
+#pb-login-status:not(:empty) { padding:10px 12px; border-radius:12px; background:#fdecea; }
+.pb-access-foot { margin-top:auto; padding-top:24px; color:#8aa09d; font-size:12.5px; text-align:center; }
+.pb-logout { flex-shrink:0; background:#e0eeea; color:#205653; padding:8px 10px; font-size:13px; border-radius:9px; }
+@media (min-width:560px) {
+  #pb-staff-login { place-items:center; align-content:center; padding:32px; gap:22px; grid-template-rows:auto auto; }
+  .pb-access-brand { padding:0; }
+  .pb-access-card { width:min(100%,420px); border-radius:24px; padding:32px 30px; box-shadow:0 24px 60px #0005; }
+  .pb-access-foot { padding-top:20px; }
+}
+@media (min-width:960px) {
+  #pb-staff-login { grid-template-columns:minmax(0,440px) 420px; grid-template-rows:auto; column-gap:72px; justify-content:center; }
+  .pb-access-brand { text-align:left; }
+  .pb-access-brand img { width:132px; height:132px; margin:0; }
+  .pb-access-tag { margin-top:22px; }
+  .pb-access-list { display:grid; gap:12px; list-style:none; padding:0; margin:22px 0 0; font-size:18px; font-weight:700; }
+  .pb-access-list li { display:flex; gap:10px; align-items:center; }
+  .pb-access-list li::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--or); box-shadow:0 0 0 4px #ff6a1f44; flex:none; }
+}
 @media print { #pb-staff-login { display:none!important; } }
 
-
-#pb-verify-email { background:#e0eeea; color:#205653; }
-#pb-verify-email[hidden] { display:none; }
