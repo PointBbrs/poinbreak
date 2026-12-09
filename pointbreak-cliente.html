@@ -450,19 +450,40 @@ function cardItem(i){
 document.addEventListener('click',e=>{
   const it=e.target.closest('[data-item]');if(it){abrirItem(it.dataset.item);return;}
   const cat=e.target.closest('[data-cat]');
-  if(cat){const s=$('sec-'+cat.dataset.cat);if(s)s.scrollIntoView({behavior:'smooth'});return;}
+  if(cat){irPara(cat.dataset.cat);return;}
   const cl=e.target.closest('[data-close]');if(cl){fechar(cl.dataset.close);return;}
   if(e.target.classList.contains('ov'))fechar(e.target.id);
 });
 $('busca').addEventListener('input',()=>{render();window.scrollTo({top:document.querySelector('.bar').offsetTop,behavior:'auto'});});
+
+/* Atalho das categorias. Rola a página descontando a barra fixa e só move a
+   fileira de botões na horizontal: um scrollIntoView no botão interrompia a
+   rolagem da página no meio do caminho (o toque em "Bebidas" não chegava). */
+let rolandoAte=0,rolagemFim=0;
+function marcarCat(id){
+  const nav=$('cats');
+  nav.querySelectorAll('.cat').forEach(b=>{
+    const on=b.dataset.cat===id;b.setAttribute('aria-current',on);
+    if(on){const alvo=nav.scrollLeft+b.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-b.offsetWidth)/2;nav.scrollTo({left:Math.max(0,alvo),behavior:'smooth'});}
+  });
+}
+function irPara(id){
+  const s=$('sec-'+id);if(!s)return;
+  const barra=document.querySelector('.bar').getBoundingClientRect().height;
+  const topo=Math.max(0,s.getBoundingClientRect().top+window.scrollY-barra-8);
+  rolandoAte=Date.now()+1200;marcarCat(id);
+  const reduzir=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top:topo,behavior:reduzir?'auto':'smooth'});
+}
+window.addEventListener('scroll',()=>{clearTimeout(rolagemFim);rolagemFim=setTimeout(()=>{rolandoAte=0;},150);},{passive:true});
 
 let secObs=null;
 function marcarSecoes(){
   if(secObs)secObs.disconnect();
   if(!('IntersectionObserver' in window))return;
   secObs=new IntersectionObserver(es=>{
-    es.forEach(e=>{if(!e.isIntersecting)return;const id=e.target.dataset.sec;
-      document.querySelectorAll('.cat').forEach(b=>{const on=b.dataset.cat===id;b.setAttribute('aria-current',on);if(on)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});});});
+    if(Date.now()<rolandoAte)return;
+    es.forEach(e=>{if(e.isIntersecting)marcarCat(e.target.dataset.sec);});
   },{rootMargin:'-140px 0px -60% 0px'});
   document.querySelectorAll('[data-sec]').forEach(s=>secObs.observe(s));
 }
