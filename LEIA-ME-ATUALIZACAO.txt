@@ -18,11 +18,22 @@ O QUE MUDOU
    - Promoções do dia: escolhe o item, digita o preço e baixa ou compartilha a
      imagem pronta (Status/Story, Feed ou Quadrado), com logo, cores e contatos.
 5. Comandas (index.html) passam a usar o mesmo catálogo do painel.
+6. Impressão (comandas e cozinha): o botão Imprimir agora abre opções que funcionam
+   no celular:
+   - Imprimir na térmica (Bluetooth): Chrome no Android, direto na impressora,
+     sem app. Na primeira vez escolha a impressora na lista; depois ela fica
+     conectada e a impressão automática da cozinha usa ela.
+   - Imprimir pelo app RawBT: para térmicas que não aceitam o Bluetooth do
+     navegador. Instale "RawBT" na Play Store, pareie a impressora nele uma vez.
+   - Outra impressora (Wi-Fi/AirPrint) e Compartilhar PDF (iPhone).
+   Motivo do "nada acontecia": com o app instalado na tela inicial, o Android
+   ignora a impressão do sistema, e as térmicas Bluetooth não aparecem nela.
 
 ARQUIVOS PARA SUBIR (substituir/adicionar na raiz do repositório)
   pointbreak-cliente.html   index.html   pointbreak-admin.html
   pointbreak-cardapio.js    pointbreak-gestao.js
   pointbreak-gestao.css     pointbreak-admin-v2.css
+  pointbreak-cozinha.html   pointbreak-impressao.js   pointbreak-impressao.css
   LEIA-ME-ATUALIZACAO.txt
 Os outros arquivos continuam como estão.
 
@@ -51,6 +62,10 @@ FOTOS
 Tire a foto pelo celular na própria aba Catálogo (botão "Colocar foto"). O sistema
 recorta quadrado, no centro, e reduz (cerca de 15 a 40 KB por foto), para todos os
 itens ficarem iguais. Sem foto, o item aparece com a ilustração da categoria.
+
+IMPRESSORA
+Escolha 58 mm ou 80 mm em "Bobina" conforme o papel. No iPhone não existe Bluetooth
+pelo navegador (limite da Apple): use Compartilhar e o app da impressora.
 
 TESTE ANTES DE DIVULGAR
 Faça um pedido de teste pelo celular (com agendamento, açaí e observação) e

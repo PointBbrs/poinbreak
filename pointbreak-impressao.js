@@ -72,6 +72,139 @@
     return new File([data],'Comanda_Point_Break.pdf',{type:'application/pdf'});
   }
 
+
+  /* ── Térmica: cupom em texto ESC/POS (58 mm = 32 colunas, 80 mm = 48) ── */
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/·/g, '-')
+    .replace(/\p{Extended_Pictographic}|[‍️]/gu, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+
+  function quebrar(txt, cols) {
+    const out = []; let lin = '';
+    txt.split(' ').forEach(p => {
+      while (p.length > cols) { if (lin) { out.push(lin); lin = ''; } out.push(p.slice(0, cols)); p = p.slice(cols); }
+      const t = lin ? lin + ' ' + p : p;
+      if (t.length > cols) { out.push(lin); lin = p; } else lin = t;
+    });
+    if (lin) out.push(lin);
+    return out;
+  }
+
+  /* Lê o cupom já montado (HTML) e transforma em linhas de impressora. */
+  function linhasCupom(root, cols) {
+    const L = [];
+    const sep = c => L.push({ t: c.repeat(cols) });
+    function visitar(el, herdado) {
+      if (el.nodeType === 3) { const t = semAcento(el.textContent); if (t) herdado.buf.push(t); return; }
+      if (el.nodeType !== 1) return;
+      const st = el.style, tag = el.tagName;
+      const fmt = {
+        center: herdado.center || st.textAlign === 'center',
+        bold: herdado.bold || tag === 'B' || tag === 'STRONG' || /^(700|800|900|bold)$/.test(st.fontWeight),
+        big: herdado.big || parseFloat(st.fontSize) >= 17,
+      };
+      if (tag === 'BR') { fechar(herdado); return; }
+      const bloco = !/^(SPAN|B|STRONG|I|EM)$/.test(tag);
+      if (/solid|dashed/.test(st.borderTop || '')) { fechar(herdado); sep(/dashed/.test(st.borderTop) ? '-' : '='); }
+      if (tag === 'TR' || (st.display === 'flex' && el.children.length === 2)) {
+        fechar(herdado);
+        const [a, b] = Array.from(el.children).map(c => semAcento(c.textContent));
+        const bold = fmt.bold || /^(700|800|900)$/.test(el.children[1].style.fontWeight) || !!el.children[1].querySelector('b');
+        const big = parseFloat(el.children[1].style.fontSize) >= 17;
+        const w = big ? Math.floor(cols / 2) : cols;
+        if (a.length + b.length + 1 <= w) L.push({ t: a + ' '.repeat(w - a.length - b.length) + b, bold, big });
+        else { quebrar(a, w).forEach(t => L.push({ t, bold })); quebrar(b, w).forEach(t => L.push({ t: t.padStart(w), bold, big })); }
+        return;
+      }
+      const meu = bloco ? { ...fmt, buf: [] } : herdado;
+      if (bloco) fechar(herdado);
+      Array.from(el.childNodes).forEach(c => visitar(c, meu));
+      if (bloco) fechar(meu);
+    }
+    function fechar(h) {
+      if (!h.buf || !h.buf.length) return;
+      const w = h.big ? Math.floor(cols / 2) : cols;
+      quebrar(h.buf.join(' ').replace(/\s+/g, ' ').trim(), w).forEach(t => L.push({ t, center: h.center, bold: h.bold, big: h.big }));
+      h.buf = [];
+    }
+    const raiz = { buf: [] };
+    Array.from(root.childNodes).forEach(c => visitar(c, raiz));
+    fechar(raiz);
+    return L.filter((l, i) => l.t || (i && L[i - 1].t));
+  }
+
+  function escpos(linhas) {
+    const b = [0x1b, 0x40, 0x1b, 0x74, 0x00];          // inicia; tabela de caracteres padrão
+    linhas.forEach(l => {
+      b.push(0x1b, 0x61, l.center ? 1 : 0, 0x1b, 0x45, l.bold ? 1 : 0, 0x1d, 0x21, l.big ? 0x11 : 0x00);
+      for (const ch of l.t) b.push(ch.charCodeAt(0) & 0x7f);
+      b.push(0x0a);
+    });
+    b.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1d, 0x21, 0, 0x0a, 0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00); // avança e corta (se tiver guilhotina)
+    return new Uint8Array(b);
+  }
+
+  /* Bluetooth direto (Chrome no Android, impressoras BLE). */
+  const SERVICOS = ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb',
+    '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', '0000ff12-0000-1000-8000-00805f9b34fb'];
+  const bt = { device: null, chr: null };
+  const temBluetooth = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+
+  async function acharCanal(device) {
+    const gatt = device.gatt.connected ? device.gatt : await device.gatt.connect();
+    const servicos = await gatt.getPrimaryServices();
+    for (const s of servicos) {
+      for (const c of await s.getCharacteristics()) {
+        if (c.properties.writeWithoutResponse || c.properties.write) return c;
+      }
+    }
+    throw Object.assign(new Error('A impressora não aceitou dados por Bluetooth.'), { code: 'sem-canal' });
+  }
+  async function conectar(pedirNova) {
+    if (bt.chr && bt.device && bt.device.gatt.connected && !pedirNova) return bt.chr;
+    let device = !pedirNova && bt.device;
+    if (!device && !pedirNova && navigator.bluetooth.getDevices) {
+      const conhecidos = await navigator.bluetooth.getDevices().catch(() => []);
+      const nome = localStorage.getItem('pb_impressora_bt');
+      device = conhecidos.find(d => d.name === nome) || conhecidos[0] || null;
+    }
+    if (!device) device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICOS });
+    bt.device = device;
+    bt.chr = await acharCanal(device);
+    localStorage.setItem('pb_impressora_bt', device.name || '');
+    device.addEventListener('gattserverdisconnected', () => { bt.chr = null; }, { once: true });
+    return bt.chr;
+  }
+  async function enviarBT(bytes, pedirNova) {
+    const chr = await conectar(pedirNova);
+    const sem = chr.properties.writeWithoutResponse && chr.writeValueWithoutResponse;
+    for (let i = 0; i < bytes.length; i += 100) {
+      const parte = bytes.slice(i, i + 100);
+      if (sem) await chr.writeValueWithoutResponse(parte); else await chr.writeValue(parte);
+      await new Promise(r => setTimeout(r, sem ? 25 : 5));
+    }
+  }
+  const btConectado = () => !!(bt.chr && bt.device && bt.device.gatt.connected);
+
+  /* App RawBT (Android): imprime em térmicas Bluetooth comuns, USB ou Wi-Fi. */
+  function enviarRawBT(bytes) {
+    let bin = ''; bytes.forEach(x => { bin += String.fromCharCode(x); });
+    window.location.href = 'intent:base64,' + btoa(bin) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  }
+  const android = /Android/i.test(navigator.userAgent);
+  const instalado = () => window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+
+  /* Impressão automática da cozinha: térmica conectada nesta sessão; senão, o diálogo do sistema. */
+  function automatico(area, largura) {
+    if (!area || !area.textContent.trim()) return false;
+    if (btConectado()) {
+      const box = document.createElement('div'); box.innerHTML = area.innerHTML;
+      enviarBT(escpos(linhasCupom(box, largura >= 80 ? 48 : 32))).catch(() => {});
+      return true;
+    }
+    return false;
+  }
+
   function abrir(area, largura) {
     if (document.documentElement.dataset.pbGate === 'locked') return;
     if (!area || !area.textContent.trim()) {
@@ -83,7 +216,14 @@
     dialog.id = 'pb-print-dialog';
     dialog.setAttribute('aria-labelledby','pb-print-title');
     dialog.style.setProperty('--pb-paper-width', largura+'mm');
-    dialog.innerHTML = '<header class="pb-print-controls"><h2 id="pb-print-title">Prévia da comanda</h2><button type="button" data-close aria-label="Fechar">✕</button><div class="pb-print-actions"><button type="button" data-print>Imprimir</button><button type="button" data-pdf>Compartilhar PDF</button></div><p>No iPhone, se a impressão não abrir, use Compartilhar PDF e escolha Imprimir.</p><p role="status" data-print-status></p></header><div class="pb-print-receipt"></div>';
+    dialog.innerHTML = '<header class="pb-print-controls"><h2 id="pb-print-title">Imprimir comanda</h2><button type="button" data-close aria-label="Fechar">✕</button>'
+      + '<div class="pb-print-actions">'
+      + '<button type="button" data-bt class="pb-main">🖨️ Imprimir na térmica (Bluetooth)</button>'
+      + '<button type="button" data-rawbt>📲 Imprimir pelo app RawBT</button>'
+      + '<button type="button" data-sys>Outra impressora (Wi-Fi / AirPrint)</button>'
+      + '<button type="button" data-pdf>Compartilhar PDF</button>'
+      + '<button type="button" data-btnova class="pb-link">Trocar impressora Bluetooth</button>'
+      + '</div><p data-dica></p><p role="status" data-print-status></p></header><div class="pb-print-receipt"></div>';
     const receipt = dialog.querySelector('.pb-print-receipt');
     for (const child of area.childNodes) {
       const clean = receiptNode(child);
@@ -95,10 +235,12 @@
     });
     dialog.querySelector('[data-close]').onclick = () => dialog.close();
     const status = dialog.querySelector('[data-print-status]');
-    const printButton = dialog.querySelector('[data-print]');
-    const pdfButton = dialog.querySelector('[data-pdf]');
+    const dica = dialog.querySelector('[data-dica]');
+    const q = sel => dialog.querySelector(sel);
     const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const cols = largura >= 80 ? 48 : 32;
+    const bytes = () => escpos(linhasCupom(receipt, cols));
 
     async function compartilharPDF() {
       try {
@@ -118,22 +260,48 @@
         if (error.name !== 'AbortError') status.textContent = 'Não foi possível compartilhar. Tente pelo Safari.';
       }
     }
+    async function viaBT(nova) {
+      status.textContent = btConectado() && !nova ? 'Imprimindo…' : 'Escolha a impressora na lista do Bluetooth…';
+      try {
+        await enviarBT(bytes(), nova);
+        status.textContent = '✓ Enviado para ' + (bt.device && bt.device.name || 'a impressora') + '. Ela fica conectada para os próximos pedidos.';
+      } catch (e) {
+        const msg = String(e && e.message || '');
+        if (e && e.name === 'NotFoundError') status.textContent = 'Nenhuma impressora escolhida. Ligue a impressora e tente de novo.';
+        else if (e && e.code === 'sem-canal' || /GATT|Unsupported|not supported/i.test(msg)) status.textContent = 'Esta impressora não aceita Bluetooth direto do navegador. Use "Imprimir pelo app RawBT".';
+        else status.textContent = 'Não conectou à impressora (' + (e && e.name || 'erro') + '). Confira se está ligada e perto, e tente de novo.';
+      }
+    }
 
-    pdfButton.onclick = compartilharPDF;
+    q('[data-bt]').onclick = () => viaBT(false);
+    q('[data-btnova]').onclick = () => viaBT(true);
+    q('[data-rawbt]').onclick = () => {
+      status.textContent = 'Abrindo o RawBT… Se nada abrir, instale "RawBT" na Play Store e pareie a impressora nele.';
+      enviarRawBT(bytes());
+    };
+    q('[data-pdf]').onclick = compartilharPDF;
+    q('[data-sys]').onclick = () => {
+      if (instalado() && android) { status.textContent = 'No app instalado o Android não abre a impressão do sistema. Use a térmica Bluetooth, o RawBT, ou abra esta página no Chrome.'; return; }
+      try {
+        if (typeof window.print !== 'function') throw new Error('Impressão indisponível');
+        window.print();
+      } catch (error) {
+        status.textContent = 'Use Compartilhar PDF para imprimir neste navegador.';
+      }
+    };
+    if (!temBluetooth()) { q('[data-bt]').hidden = true; q('[data-btnova]').hidden = true; }
+    if (!android) q('[data-rawbt]').hidden = true;
     if (appleMobile) {
-      pdfButton.hidden = true;
-      printButton.onclick = compartilharPDF;
-      dialog.querySelector('.pb-print-controls p').textContent =
-        'Toque em Imprimir e escolha a opção de impressão ou o app da térmica no menu do iPhone.';
-    } else {
-      printButton.onclick = () => {
-        try {
-          if (typeof window.print !== 'function') throw new Error('Impressão indisponível');
-          window.print();
-        } catch (error) {
-          status.textContent = 'Use Compartilhar PDF para imprimir neste navegador.';
-        }
-      };
+      q('[data-sys]').hidden = true;
+      q('[data-pdf]').classList.add('pb-main');
+      q('[data-pdf]').textContent = '🖨️ Imprimir (Compartilhar > app da impressora)';
+      dica.textContent = 'No iPhone o navegador não fala com impressora Bluetooth: toque no botão e escolha o app da sua impressora ou Imprimir.';
+    } else if (temBluetooth()) {
+      dica.textContent = btConectado()
+        ? 'Impressora conectada: ' + (bt.device.name || '') + '.'
+        : 'Primeira vez: ligue a impressora, toque em "Imprimir na térmica" e escolha ela na lista.';
+    } else if (android) {
+      dica.textContent = 'Use o Chrome para imprimir direto pelo Bluetooth, ou o app RawBT.';
     }
     document.body.appendChild(dialog);
     dialog.showModal();
@@ -152,7 +320,7 @@
     abrir(area, largura);
   }
 
-  window.PointBreakPrint = Object.freeze({ abrir, mostrar });
+  window.PointBreakPrint = Object.freeze({ abrir, mostrar, automatico, linhasCupom, escpos, btConectado });
 })();
 
 

@@ -163,7 +163,7 @@ select.form-input option{background:var(--card)}
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
 <link rel="stylesheet" href="./pointbreak-acesso.css">
-<link rel="stylesheet" href="./pointbreak-impressao.css">
+<link rel="stylesheet" href="./pointbreak-impressao.css?v=3">
 </head>
 <body class="pb-internal">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -976,6 +976,8 @@ function imprimirCupomPointBreak(automatico = false){
  const paper=document.getElementById('pb-paper');
  const largura=paper && paper.value==='80'?80:58;
  if (automatico) {
+   const alvo=(window!==window.top&&(()=>{try{return window.top.PointBreakPrint}catch(e){return null}})())||window.PointBreakPrint;
+   if (alvo && alvo.automatico && alvo.btConectado && alvo.btConectado()) { alvo.automatico(area, largura); return; }
    if (area && area.hasChildNodes() && typeof window.print === 'function') {
      document.documentElement.style.setProperty('--pb-ticket', largura===80?'72mm':'48mm');
      window.print();
@@ -1012,7 +1014,7 @@ if (window === window.top && new URLSearchParams(window.location.search).get('mo
   PointBreakFirebase.quandoAdmin(() => window.location.replace('./pointbreak-admin.html'));
 }
 </script>
-<script src="./pointbreak-impressao.js?v=2"></script>
+<script src="./pointbreak-impressao.js?v=3"></script>
 </body>
 </html>
 
