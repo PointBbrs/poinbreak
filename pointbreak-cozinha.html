@@ -295,24 +295,35 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 #print-area{display:none!important}
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
-<link rel="stylesheet" href="./pointbreak-acesso.css">
-<link rel="stylesheet" href="./pointbreak-impressao.css?v=3">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./pointbreak-acesso.css?v=2">
+<link rel="stylesheet" href="./pointbreak-impressao.css?v=4">
 </head>
 <body class="pb-kitchen">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
+  <div class="pb-access-brand">
+    <img src="./pointbreak-logo.png" alt="Point Break" width="112" height="112">
+    <p class="pb-access-tag">Lanches · Burger · Açaí</p>
+    <ul class="pb-access-list" aria-hidden="true"><li>Pedidos online direto na cozinha</li><li>Comanda impressa na térmica</li><li>Cardápio e promoções pelo celular</li></ul>
+  </div>
   <div class="pb-access-card">
-    <img src="./pointbreak-logo.png" alt="Point Break">
+    <span class="pb-access-eyebrow">Área da equipe</span>
     <h1 id="pb-access-title">Cozinha</h1>
-    <p>Área reservada ao administrador</p>
+    <p>Acompanhe os pedidos chegando em tempo real.</p>
     <form id="pb-login-form" method="post">
       <label for="pb-email">E-mail</label>
-      <input id="pb-email" name="email" type="email" autocomplete="username" required>
+      <input id="pb-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="seu@email.com" required>
       <label for="pb-password">Senha</label>
-      <input id="pb-password" name="password" type="password" autocomplete="current-password" required>
+      <div class="pb-pass">
+        <input id="pb-password" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+        <button type="button" class="pb-eye" aria-label="Mostrar senha" aria-pressed="false" onclick="var i=document.getElementById('pb-password'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-pressed',v);this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.textContent=v?'Ocultar':'Mostrar';">Mostrar</button>
+      </div>
       <button id="pb-login-submit" type="submit" disabled>Entrar</button>
       <button id="pb-verify-email" type="button" hidden>Enviar e-mail de verificação</button>
       <p id="pb-login-status" role="status" aria-live="polite"></p>
     </form>
+    <small class="pb-access-foot">🔒 Acesso restrito ao administrador da Point Break</small>
   </div>
 </section>
 
@@ -759,7 +770,7 @@ function imprimirCupomPointBreak(automatico = false){
  }
  PointBreakPrint.mostrar(area, largura);
 }
-</script><script src="./pointbreak-impressao.js?v=4"></script>
+</script><script src="./pointbreak-impressao.js?v=5"></script>
 </body>
 </html>
 
