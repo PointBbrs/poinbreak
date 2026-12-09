@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="theme-color" content="#f6f1e9">
+<meta name="theme-color" content="#0e6a64">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PB Admin">
 <title>Point Break — Painel Admin</title>
@@ -326,7 +326,12 @@ return {drawToCanvas:drawQRtoCanvas};
 <link rel="stylesheet" href="./pointbreak-brand.css">
 <link rel="stylesheet" href="./pointbreak-acesso.css">
 <link rel="stylesheet" href="./pointbreak-painel.css">
-<link rel="stylesheet" href="./pointbreak-impressao.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,800..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./pointbreak-gestao.css?v=1">
+<link rel="stylesheet" href="./pointbreak-admin-v2.css?v=1">
+<link rel="stylesheet" href="./pointbreak-impressao.css?v=3">
 </head>
 <body class="pb-admin">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -349,144 +354,111 @@ return {drawToCanvas:drawQRtoCanvas};
 <!-- ── PAINEL ADMIN ── -->
 <div class="admin-screen" id="admin-screen">
 
-  <div class="adm-header">
-    <button type="button" id="pb-menu-toggle" class="pb-menu-toggle" aria-controls="pb-workspace-nav" aria-expanded="false">Menu</button>
+  <div class="adm-header ad-top">
+    <button type="button" id="pb-menu-toggle" class="pb-menu-toggle" aria-controls="pb-workspace-nav" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button>
     <img class="adm-logo" id="adm-logo" src="./pointbreak-logo.png" alt="Point Break">
     <div class="adm-title">
-      <h1>Painel Admin</h1>
-      <p>Point Break · Acesso completo</p>
+      <h1>Point Break</h1>
+      <p>Painel da loja</p>
     </div>
-    <button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
-  </div>
-
-  <div class="status-bar">
-    <div class="status-item"><span class="sdot on"></span><span style="color:var(--green)">Sistema Online</span></div>
-    <div class="status-item" id="fb-indicator"><span class="sdot" id="fb-dot"></span><span id="fb-txt">Firebase...</span></div>
-    <div class="status-clock" id="clock">00:00</div>
+    <div class="ad-top-r">
+      <span class="ad-conn" id="fb-indicator"><span class="sdot" id="fb-dot"></span><span id="fb-txt">Conectando…</span></span>
+      <span class="status-clock" id="clock">00:00</span>
+      <button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
+    </div>
   </div>
 
   <div class="pb-workspace">
-    <nav id="pb-workspace-nav" class="pb-workspace-nav" aria-label="Navegação administrativa">
-      <a href="#painel" data-pb-view="painel" aria-current="page">Painel</a>
-      <a href="#comandas" data-pb-view="comandas">Comandas</a>
-      <a href="#cozinha" data-pb-view="cozinha">Cozinha</a>
-      <a href="#cardapio" data-pb-view="cardapio">Cardápio do cliente</a>
+    <nav id="pb-workspace-nav" class="pb-workspace-nav ad-nav" aria-label="Navegação administrativa">
+      <a href="#painel" data-pb-view="painel" aria-current="page"><span>🏠</span>Início</a>
+      <details class="ad-navgrp" open><summary>Operação</summary>
+        <a href="#comandas" data-pb-view="comandas"><span>📋</span>Comandas</a>
+        <a href="#cozinha" data-pb-view="cozinha"><span>👨‍🍳</span>Cozinha</a>
+      </details>
+      <details class="ad-navgrp" open><summary>Cardápio e vendas</summary>
+        <a href="#catalogo" data-pb-view="catalogo"><span>🧾</span>Catálogo e preços</a>
+        <a href="#promocoes" data-pb-view="promocoes"><span>🖼️</span>Promoções do dia</a>
+        <a href="#cardapio" data-pb-view="cardapio"><span>📱</span>Ver cardápio do cliente</a>
+      </details>
     </nav>
     <button type="button" class="pb-menu-shade" id="pb-menu-shade" aria-label="Fechar menu" tabindex="-1" hidden></button>
     <main class="pb-workspace-main">
       <section class="pb-workspace-panel" id="pb-view-painel" aria-label="Painel">
-        <div class="adm-main">
+        <div class="ad-home">
+          <div class="ad-hello"><h2 id="ad-saud">Olá!</h2><p>O que vamos fazer agora?</p></div>
 
-    <!-- APPS -->
-    <div class="adm-section">
-      <div class="adm-section-title">🚀 Sistemas</div>
+          <div class="ad-tiles">
+            <a class="ad-tile t-orange" href="#promocoes"><b aria-hidden="true">🖼️</b><span>Promoção do dia</span><small>Imagem pronta para postar</small></a>
+            <a class="ad-tile t-teal" href="#catalogo"><b aria-hidden="true">🧾</b><span>Catálogo e preços</span><small>Itens, fotos, esgotados</small></a>
+            <a class="ad-tile" href="#cozinha"><b aria-hidden="true">👨‍🍳</b><span>Cozinha</span><small>Fila de pedidos</small></a>
+            <a class="ad-tile" href="#comandas"><b aria-hidden="true">📋</b><span>Comandas</span><small>Pedido no balcão</small></a>
+          </div>
 
-      <a class="app-card gold" href="#comandas">
-        <div class="app-icon gold">📋</div>
-        <div class="app-info">
-          <div class="app-name">Cardápio Interno</div>
-          <div class="app-desc">Gerar comandas · Pedidos do atendente · Impressão</div>
-          <div class="app-url">pointbbrs.github.io/poinbreak/</div>
-        </div>
-        <div class="app-arrow">→</div>
-      </a>
+          <details class="ad-drawer" open>
+            <summary><span class="ad-ic">📷</span><span><b>QR Code e links</b><small>Para mesa, balcão e redes</small></span></summary>
+            <div class="ad-drawer-b">
+              <div class="qr-box">
+                <div class="qr-tabs">
+                  <button class="qr-tab active" onclick="setQrTab('cliente',this)">📱 Cliente</button>
+                  <button class="qr-tab" onclick="setQrTab('cardapio',this)">📋 Comandas</button>
+                  <button class="qr-tab" onclick="setQrTab('cozinha',this)">👨‍🍳 Cozinha</button>
+                </div>
+                <div class="qr-placeholder"><canvas id="qr-canvas" width="180" height="180"></canvas></div>
+                <div class="qr-label" id="qr-label">Escaneie para acessar o cardápio do cliente</div>
+                <button class="btn-copy-link" onclick="copiarLinkAtivo()">Copiar este link</button>
+                <div class="copied-msg" id="copied-msg">✅ Link copiado!</div>
+              </div>
+            </div>
+          </details>
 
-      <a class="app-card green" href="#cozinha">
-        <div class="app-icon green">👨‍🍳</div>
-        <div class="app-info">
-          <div class="app-name">Painel da Cozinha</div>
-          <div class="app-desc">Fila de pedidos · Status em tempo real · Histórico</div>
-          <div class="app-url">pointbbrs.github.io/poinbreak/pointbreak-cozinha.html</div>
-        </div>
-        <div class="app-arrow">→</div>
-      </a>
+          <details class="ad-drawer">
+            <summary><span class="ad-ic">📤</span><span><b>Divulgar</b><small>Compartilhar o cardápio e falar no WhatsApp</small></span></summary>
+            <div class="ad-drawer-b ad-acts">
+              <button type="button" class="ad-act" onclick="compartilharCliente()"><b>📤</b>Compartilhar cardápio</button>
+              <button type="button" class="ad-act" onclick="copiarLink('cliente')"><b>🔗</b>Copiar link do cliente</button>
+              <button type="button" class="ad-act" onclick="abrirWhatsApp()"><b>💬</b>Abrir WhatsApp da loja</button>
+              <a class="ad-act" href="#cardapio"><b>👀</b>Ver como o cliente vê</a>
+            </div>
+          </details>
 
-      <a class="app-card blue" href="#cardapio">
-        <div class="app-icon blue">📱</div>
-        <div class="app-info">
-          <div class="app-name">Cardápio do Cliente</div>
-          <div class="app-desc">Pedidos online · PIX · WhatsApp · Delivery</div>
-          <div class="app-url">pointbbrs.github.io/poinbreak/pointbreak-cliente.html</div>
-        </div>
-        <div class="app-arrow">→</div>
-      </a>
-    </div>
+          <details class="ad-drawer">
+            <summary><span class="ad-ic">🔗</span><span><b>Links da equipe</b><small>Comandas e cozinha em outro aparelho</small></span></summary>
+            <div class="ad-drawer-b ad-acts">
+              <button type="button" class="ad-act" onclick="copiarLink('cardapio')"><b>📋</b>Copiar link das comandas</button>
+              <button type="button" class="ad-act" onclick="copiarLink('cozinha')"><b>👨‍🍳</b>Copiar link da cozinha</button>
+            </div>
+          </details>
 
-    <!-- AÇÕES RÁPIDAS -->
-    <div class="adm-section">
-      <div class="adm-section-title">⚡ Ações Rápidas</div>
-      <div class="actions-grid">
-        <button type="button" class="action-btn" onclick="copiarLink('cardapio')">
-          <div class="action-icon">📋</div>
-          <div class="action-label">Copiar Link</div>
-          <div class="action-sub">Cardápio interno</div></button>
-        <button type="button" class="action-btn" onclick="copiarLink('cozinha')">
-          <div class="action-icon">👨‍🍳</div>
-          <div class="action-label">Copiar Link</div>
-          <div class="action-sub">Cozinha</div></button>
-        <button type="button" class="action-btn" onclick="copiarLink('cliente')">
-          <div class="action-icon">📱</div>
-          <div class="action-label">Copiar Link</div>
-          <div class="action-sub">App do cliente</div></button>
-        <div class="action-btn" onclick="compartilharCliente()">
-          <div class="action-icon">📤</div>
-          <div class="action-label">Compartilhar</div>
-          <div class="action-sub">Link do cliente</div>
-        </div>
-        <div class="action-btn" onclick="abrirWhatsApp()">
-          <div class="action-icon">💬</div>
-          <div class="action-label">WhatsApp</div>
-          <div class="action-sub">51 99847-5100</div>
-        </div>
-        <div class="action-btn" onclick="abrirFirebase()">
-          <div class="action-icon">🔥</div>
-          <div class="action-label">Firebase</div>
-          <div class="action-sub">Console</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- QR CODE -->
-    <div class="adm-section">
-      <div class="adm-section-title">📷 QR Code</div>
-      <div class="qr-box">
-        <div class="qr-tabs">
-          <button class="qr-tab active" onclick="setQrTab('cliente',this)">📱 Cliente</button>
-          <button class="qr-tab" onclick="setQrTab('cardapio',this)">📋 Interno</button>
-          <button class="qr-tab" onclick="setQrTab('cozinha',this)">👨‍🍳 Cozinha</button>
-        </div>
-        <div class="qr-placeholder"><canvas id="qr-canvas" width="180" height="180" style="border-radius:6px"></canvas></div>
-        <div class="qr-label" id="qr-label">Escaneie para acessar o cardápio do cliente</div>
-        <button class="btn-copy-link" onclick="copiarLinkAtivo()">📋 Copiar link</button>
-        <div class="copied-msg" id="copied-msg">✅ Link copiado!</div>
-      </div>
-    </div>
-
-    <!-- INFO -->
-    <div class="adm-section">
-      <div class="adm-section-title">ℹ️ Informações do Sistema</div>
-      <div class="info-card">
-        <div class="info-row"><span class="info-label">Estabelecimento</span><span class="info-val gold">Point Break</span></div>
-        <div class="info-row"><span class="info-label">WhatsApp</span><span class="info-val">(51) 99847-5100</span></div>
-        <div class="info-row"><span class="info-label">PIX (CNPJ)</span><span class="info-val">40.289.508.0001-76</span></div>
-        <div class="info-row"><span class="info-label">Instagram</span><span class="info-val">@pointbreaklanches</span></div>
-        <div class="info-row"><span class="info-label">Firebase</span><span class="info-val"><span class="fb-status" id="fb-status-badge">Verificando...</span></span></div>
-        <div class="info-row"><span class="info-label">Versão</span><span class="info-val green">v1.0 — Jun 2026</span></div>
-      </div>
-    
-
-</div>
-
+          <details class="ad-drawer">
+            <summary><span class="ad-ic">🏪</span><span><b>Dados da loja</b><small>WhatsApp, PIX, Instagram e sistema</small></span></summary>
+            <div class="ad-drawer-b">
+              <div class="info-card">
+                <div class="info-row"><span class="info-label">Estabelecimento</span><span class="info-val">Point Break</span></div>
+                <div class="info-row"><span class="info-label">WhatsApp</span><span class="info-val">(51) 99847-5100</span></div>
+                <div class="info-row"><span class="info-label">PIX (CNPJ)</span><span class="info-val">40.289.508.0001-76</span></div>
+                <div class="info-row"><span class="info-label">Instagram</span><span class="info-val">@pointbreaklanches</span></div>
+                <div class="info-row"><span class="info-label">Banco de dados</span><span class="info-val"><span class="fb-status" id="fb-status-badge">Verificando...</span></span></div>
+                <div class="info-row"><span class="info-label">Versão</span><span class="info-val">v2.0 · dez 2026</span></div>
+              </div>
+              <button type="button" class="ad-act" style="margin-top:10px;width:100%" onclick="abrirFirebase()"><b>🔥</b>Abrir console do Firebase</button>
+            </div>
+          </details>
         </div>
       </section>
       <section class="pb-workspace-panel pb-frame-panel" id="pb-view-comandas" aria-label="Comandas" hidden>
-        <iframe title="Comandas" data-src="./index.html?modo=comandas"></iframe>
+        <iframe title="Comandas" data-src="./index.html?modo=comandas" allow="bluetooth"></iframe>
       </section>
       <section class="pb-workspace-panel pb-frame-panel" id="pb-view-cozinha" aria-label="Cozinha" hidden>
-        <iframe title="Cozinha" data-src="./pointbreak-cozinha.html"></iframe>
+        <iframe title="Cozinha" data-src="./pointbreak-cozinha.html" allow="bluetooth"></iframe>
       </section>
       <section class="pb-workspace-panel pb-frame-panel" id="pb-view-cardapio" aria-label="Cardápio do cliente" hidden>
         <iframe title="Cardápio do cliente" data-src="./pointbreak-cliente.html"></iframe>
+      </section>
+      <section class="pb-workspace-panel" id="pb-view-catalogo" aria-label="Catálogo e preços" hidden>
+        <div class="gx" id="gx-catalogo"></div>
+      </section>
+      <section class="pb-workspace-panel" id="pb-view-promocoes" aria-label="Promoções" hidden>
+        <div class="gx" id="gx-promocoes"></div>
       </section>
     </main>
   </div>
@@ -521,6 +493,7 @@ let qrAtivo = 'cliente';
 
 // ── INIT ──
 function iniciarAdmin(){
+  const h=new Date().getHours();document.getElementById('ad-saud').textContent=h<12?'Bom dia!':h<18?'Boa tarde!':'Boa noite!';
   updClock();
   setInterval(updClock, 1000);
   gerarQR('cliente');
@@ -603,13 +576,13 @@ function verificarFirebase(){
       const badge = document.getElementById('fb-status-badge');
       if(ok){
         dot.className = 'sdot on';
-        txt.textContent = 'Firebase conectado';
+        txt.textContent = 'Online';
         txt.style.color = 'var(--green)';
         badge.textContent = '🟢 Conectado';
         badge.className = 'fb-status';
       } else {
         dot.className = 'sdot off';
-        txt.textContent = 'Firebase offline';
+        txt.textContent = 'Sem conexão';
         txt.style.color = 'var(--red)';
         badge.textContent = '🔴 Offline';
         badge.className = 'fb-status off';
@@ -634,8 +607,10 @@ PointBreakFirebase.quandoAdmin(() => {
 });
 </script>
 
+<script src="./pointbreak-cardapio.js?v=20261209-3"></script>
 <script src="./pointbreak-painel.js"></script>
-<script src="./pointbreak-impressao.js?v=2"></script>
+<script src="./pointbreak-gestao.js?v=1"></script>
+<script src="./pointbreak-impressao.js?v=4"></script>
 </body>
 </html>
 

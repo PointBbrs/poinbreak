@@ -1,0 +1,453 @@
+/* Point Break: abas Catálogo (itens, preços, fotos) e Promoções (arte do dia) do Painel Admin.
+   Catálogo em /cardapio/itens/<id>; fotos em /fotos/<id> = {d: data URL JPEG, t: quando}. */
+(function () {
+'use strict';
+const C = window.PB_CARDAPIO;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const num = v => { const n = parseFloat(String(v).replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN; };
+const emoji = cat => (C.categoria(cat) || {}).emoji || '🍔';
+const erroTexto = e => {
+  const c = String((e && (e.code || e.message)) || '');
+  if (/permission/i.test(c)) return 'O Firebase recusou a gravação (permissão). As regras do banco precisam liberar /cardapio e /fotos para o administrador. Veja o LEIA-ME-CATALOGO.txt.';
+  return 'Não foi possível salvar. Confira a internet e tente de novo.' + (c ? ' (' + c.split(':')[0] + ')' : '');
+};
+
+/* Foto: recorta no centro, quadrada, 640 px, JPEG. Mesmo enquadramento para todos os itens. */
+function prepararFoto(file, lado = 640, q = 0.8) {
+  return new Promise((ok, falha) => {
+    if (!file || !/^image\//.test(file.type || 'image/')) { falha(new Error('Arquivo não é imagem')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const cv = document.createElement('canvas'); cv.width = cv.height = lado;
+      const g = cv.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, lado, lado);
+      URL.revokeObjectURL(url);
+      ok(cv.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não foi possível abrir a imagem')); };
+    img.src = url;
+  });
+}
+
+PointBreakFirebase.quandoAdmin(() => {
+  const DB = PointBreakFirebase.database;
+  let CAT = null, origem = 'arquivo';
+  const ouvintes = [];
+  C.ouvir(DB, (cat, o) => { CAT = cat; origem = o; ouvintes.forEach(f => f()); });
+
+  /* Grava o catálogo inteiro na primeira vez, para o banco nunca ficar com só uma parte. */
+  async function garantirCatalogo() {
+    if (origem === 'firebase') return;
+    const todos = {};
+    CAT.itens.forEach(i => { todos[i.id] = limpar(i); });
+    await DB.ref('cardapio/itens').set(todos);
+    await DB.ref('cardapio/atualizadoEm').set(firebase.database.ServerValue.TIMESTAMP);
+  }
+  function limpar(i) {
+    const o = { id: i.id, cat: i.cat, nome: i.nome, preco: i.preco, desc: i.desc || '', ingr: i.ingr || [], adicionais: i.adicionais || [],
+      ativo: i.ativo !== false, destaque: !!i.destaque, ordem: i.ordem || 0, foto: i.foto || 0 };
+    if (i.sabores && i.sabores.length) o.sabores = i.sabores;
+    if (i.isAcai) { o.isAcai = true; o.acompGratis = i.acompGratis || 3; }
+    return JSON.parse(JSON.stringify(o));
+  }
+  async function salvarItem(item) {
+    await garantirCatalogo();
+    await DB.ref('cardapio/itens/' + item.id).set(limpar(item));
+    await DB.ref('cardapio/atualizadoEm').set(firebase.database.ServerValue.TIMESTAMP);
+  }
+
+  /* ───────────────────── CATÁLOGO ───────────────────── */
+  const raiz = document.getElementById('gx-catalogo');
+  let filtroCat = '', busca = '';
+  raiz.innerHTML = `<div class="gx-wrap">
+    <div class="gx-h"><h2>Catálogo e preços</h2><button class="gx-btn pri" id="gc-novo">＋ Novo item</button>
+      <p>Toque num item para mudar nome, preço, ingredientes ou foto. A chave verde liga e desliga o item no cardápio (por exemplo, quando acabar).</p></div>
+    <div id="gc-status" class="gx-status"></div>
+    <div class="gx-tools"><input class="gx-inp" id="gc-busca" type="search" placeholder="Buscar item"></div>
+    <div class="gx-chips" id="gc-cats"></div>
+    <div id="gc-lista"></div></div>`;
+  const $c = id => raiz.querySelector('#' + id);
+
+  function desenharCatalogo() {
+    if (!CAT) return;
+    const st = $c('gc-status');
+    st.className = 'gx-status' + (origem === 'firebase' ? '' : ' warn');
+    st.textContent = origem === 'firebase'
+      ? '✓ Catálogo salvo no Firebase. O que você muda aqui aparece no cardápio e nas comandas em segundos.'
+      : 'Este é o catálogo inicial. Ele vai para o Firebase na primeira alteração que você salvar.';
+    $c('gc-cats').innerHTML = `<button class="gx-chip" data-c="" aria-pressed="${!filtroCat}">Todos (${CAT.itens.length})</button>` +
+      C.CATEGORIAS.map(c => `<button class="gx-chip" data-c="${c.id}" aria-pressed="${filtroCat === c.id}">${c.emoji} ${esc(c.curto)}</button>`).join('');
+    const q = norm(busca);
+    let h = '';
+    C.CATEGORIAS.forEach(c => {
+      if (filtroCat && filtroCat !== c.id) return;
+      const itens = CAT.itens.filter(i => i.cat === c.id && (!q || norm(i.nome).includes(q)));
+      if (!itens.length) return;
+      h += `<div class="gx-cat">${c.emoji} ${esc(c.nome)}</div><div class="gx-list">` + itens.map(i => `
+        <div class="gx-row${i.ativo ? '' : ' off'}">
+          <button class="gx-thumb" data-ed="${esc(i.id)}" data-foto="${i.foto ? esc(i.id) : ''}" aria-label="Editar ${esc(i.nome)}">${emoji(i.cat)}</button>
+          <button class="gx-row-b" data-ed="${esc(i.id)}" style="border:0;background:none;text-align:left;padding:0">
+            <span class="gx-row-n">${esc(i.nome)}</span>
+            <span class="gx-row-p">${brl(i.preco)}</span>${i.ativo ? '' : '<span class="gx-tag off">Fora do cardápio</span>'}${i.destaque ? '<span class="gx-tag star">★ Destaque</span>' : ''}
+          </button>
+          <button class="gx-sw" role="switch" data-sw="${esc(i.id)}" aria-checked="${i.ativo}" aria-label="${esc(i.nome)} no cardápio"><i></i>${i.ativo ? 'No ar' : 'Fora'}</button>
+        </div>`).join('') + '</div>';
+    });
+    $c('gc-lista').innerHTML = h || '<p style="color:var(--gx-muted);padding:20px 0">Nenhum item encontrado.</p>';
+    $c('gc-lista').querySelectorAll('[data-foto]:not([data-foto=""])').forEach(el =>
+      C.foto(DB, el.dataset.foto).then(u => { if (u) { const im = new Image(); im.src = u; im.alt = ''; el.appendChild(im); } }));
+  }
+  ouvintes.push(desenharCatalogo);
+  desenharCatalogo();
+  $c('gc-busca').addEventListener('input', e => { busca = e.target.value; desenharCatalogo(); });
+  raiz.addEventListener('click', async e => {
+    const ch = e.target.closest('[data-c]'); if (ch) { filtroCat = ch.dataset.c; desenharCatalogo(); return; }
+    const ed = e.target.closest('[data-ed]'); if (ed) { editar(CAT.item(ed.dataset.ed)); return; }
+    const sw = e.target.closest('[data-sw]');
+    if (sw) {
+      const it = CAT.item(sw.dataset.sw); if (!it) return;
+      sw.disabled = true;
+      try { await salvarItem({ ...it, ativo: !it.ativo }); avisar(it.ativo ? it.nome + ' saiu do cardápio' : it.nome + ' voltou ao cardápio'); }
+      catch (err) { $c('gc-status').className = 'gx-status err'; $c('gc-status').textContent = erroTexto(err); }
+      finally { sw.disabled = false; }
+    }
+  });
+  $c('gc-novo').onclick = () => editar(null);
+
+  function novoId(cat) {
+    const base = { dog: 'dog', burger: 'b', xis: 'x', pastel: 'p', fritas: 'f', acai: 'acai', bebidas: 'beb' }[cat] || 'item';
+    let n = 1; while (CAT.item(base + n) || CAT.item(base + n + 'n')) n++;
+    return base + n + '-' + Date.now().toString(36).slice(-4);
+  }
+
+  function editar(item) {
+    const novo = !item;
+    const it = item ? { ...item } : { id: '', cat: filtroCat || 'burger', nome: '', preco: 0, desc: '', ingr: [], adicionais: [], ativo: true, destaque: false, foto: 0 };
+    let fotoNova = null, removerFoto = false;
+    const ov = document.createElement('div');
+    ov.className = 'gx gx-ov'; ov.style.padding = '0';
+    ov.innerHTML = `<div class="gx-sheet" role="dialog" aria-modal="true" aria-labelledby="ge-t">
+      <div class="gx-sheet-h"><h3 id="ge-t">${novo ? 'Novo item' : 'Editar item'}</h3><button class="gx-x" data-x aria-label="Fechar">✕</button></div>
+      <div class="gx-sheet-b">
+        <div class="gx-photo"><div class="gx-thumb" id="ge-ft">${emoji(it.cat)}</div>
+          <div class="gx-photo-a">
+            <label class="gx-btn sec gx-file">📷 ${it.foto ? 'Trocar foto' : 'Colocar foto'}<input type="file" accept="image/*" id="ge-file"></label>
+            <button class="gx-btn sec" id="ge-rmf" ${it.foto ? '' : 'hidden'}>Remover foto</button>
+            <small style="color:var(--gx-muted);font-size:12.5px">Tire a foto de cima ou de frente, com o lanche no centro. O sistema recorta quadrado para ficar igual aos outros.</small>
+          </div></div>
+        <label class="gx-f"><span>Nome</span><input class="gx-inp" id="ge-nome" maxlength="60" value="${esc(it.nome)}" placeholder="Ex.: Xis Bacon"></label>
+        <div class="gx-2">
+          <label class="gx-f"><span>Preço (R$)</span><input class="gx-inp" id="ge-preco" inputmode="decimal" value="${it.preco ? String(it.preco).replace('.', ',') : ''}" placeholder="0,00"></label>
+          <label class="gx-f"><span>Categoria</span><select class="gx-inp" id="ge-cat">${C.CATEGORIAS.map(c => `<option value="${c.id}"${c.id === it.cat ? ' selected' : ''}>${c.emoji} ${esc(c.nome)}</option>`).join('')}</select></label>
+        </div>
+        <label class="gx-f"><span>Frase curta (opcional)</span><input class="gx-inp" id="ge-desc" maxlength="140" value="${esc(it.desc)}" placeholder="Ex.: O mais completo da casa"></label>
+        <label class="gx-f"><span>Ingredientes</span><textarea class="gx-inp" id="ge-ingr" rows="2" placeholder="Separe por vírgula: pão, carne, queijo">${esc(it.ingr.join(', '))}</textarea><small>O cliente pode pedir para tirar qualquer um deles.</small></label>
+        <label class="gx-f"><span>Adicionais</span><textarea class="gx-inp" id="ge-adic" rows="4" placeholder="Um por linha: Bacon = 4">${esc(it.adicionais.map(a => a.n + ' = ' + String(a.p).replace('.', ',')).join('\n'))}</textarea><small>Um por linha, no formato <b>Nome = preço</b>.</small></label>
+        <label class="gx-f" id="ge-sab-f"><span>Sabores (opcional)</span><input class="gx-inp" id="ge-sab" value="${esc((it.sabores || []).join(', '))}" placeholder="Separe por vírgula: Preto, Branco"></label>
+        <label class="gx-f" id="ge-acai-f"><span>Acompanhamentos grátis</span><input class="gx-inp" id="ge-acai" inputmode="numeric" value="${it.acompGratis || 3}"></label>
+        <div class="gx-checks">
+          <label><input type="checkbox" id="ge-ativo" ${it.ativo ? 'checked' : ''}> No cardápio</label>
+          <label><input type="checkbox" id="ge-dest" ${it.destaque ? 'checked' : ''}> Destaque (Mais pedidos)</label>
+        </div>
+        <div class="gx-msg" id="ge-msg" role="status"></div>
+        ${novo ? '' : '<button class="gx-btn del wide" id="ge-del" style="margin-top:18px">Excluir item</button>'}
+      </div>
+      <div class="gx-sheet-f"><button class="gx-btn sec" data-x>Cancelar</button><button class="gx-btn pri" id="ge-ok">Salvar</button></div></div>`;
+    document.body.appendChild(ov);
+    const $e = id => ov.querySelector('#' + id);
+    const fechar = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
+    const esc_ = e => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', esc_);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) fechar(); });
+    const mostrarFoto = url => { const t = $e('ge-ft'); t.textContent = url ? '' : emoji($e('ge-cat').value); if (url) { const im = new Image(); im.src = url; im.alt = ''; t.appendChild(im); } };
+    if (it.foto) C.foto(DB, it.id).then(u => { if (u && !fotoNova && !removerFoto) mostrarFoto(u); });
+    const acaiVis = () => { const c = $e('ge-cat').value; $e('ge-acai-f').hidden = c !== 'acai'; };
+    acaiVis();
+    $e('ge-cat').addEventListener('change', () => { acaiVis(); if (!fotoNova && !it.foto) mostrarFoto(''); });
+    $e('ge-file').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      $e('ge-msg').className = 'gx-msg'; $e('ge-msg').textContent = 'Preparando a foto…';
+      try { fotoNova = await prepararFoto(f); removerFoto = false; mostrarFoto(fotoNova); $e('ge-rmf').hidden = false; $e('ge-msg').textContent = 'Foto pronta. Toque em Salvar.'; }
+      catch (err) { $e('ge-msg').className = 'gx-msg err'; $e('ge-msg').textContent = 'Não foi possível usar essa imagem. Tente outra foto.'; }
+      e.target.value = '';
+    });
+    $e('ge-rmf').onclick = () => { fotoNova = null; removerFoto = true; mostrarFoto(''); $e('ge-rmf').hidden = true; };
+    if ($e('ge-del')) $e('ge-del').onclick = async () => {
+      if (!confirm('Excluir "' + it.nome + '" do catálogo? Isso não tem volta.')) return;
+      try {
+        await garantirCatalogo();
+        await DB.ref('cardapio/itens/' + it.id).remove();
+        await DB.ref('fotos/' + it.id).remove();
+        C.esquecerFoto(it.id); avisar(it.nome + ' excluído'); fechar();
+      } catch (err) { $e('ge-msg').className = 'gx-msg err'; $e('ge-msg').textContent = erroTexto(err); }
+    };
+    $e('ge-ok').onclick = async () => {
+      const msg = $e('ge-msg'); msg.className = 'gx-msg err';
+      const nome = $e('ge-nome').value.trim(), preco = num($e('ge-preco').value);
+      if (!nome) { msg.textContent = 'Informe o nome.'; $e('ge-nome').focus(); return; }
+      if (!Number.isFinite(preco) || preco <= 0) { msg.textContent = 'Informe um preço válido, por exemplo 24,90.'; $e('ge-preco').focus(); return; }
+      const adic = [], ruins = [];
+      $e('ge-adic').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+        const m = l.match(/^(.+?)\s*[=:\-]\s*(?:R\$\s*)?([\d.,]+)\s*$/);
+        const p = m ? num(m[2]) : NaN;
+        if (m && Number.isFinite(p)) adic.push({ n: m[1].trim().slice(0, 40), p }); else ruins.push(l);
+      });
+      if (ruins.length) { msg.textContent = 'Adicional sem preço: "' + ruins[0] + '". Use o formato Nome = preço.'; $e('ge-adic').focus(); return; }
+      const cat = $e('ge-cat').value;
+      const final = {
+        ...it, id: it.id || novoId(cat), cat, nome, preco,
+        desc: $e('ge-desc').value.trim(),
+        ingr: $e('ge-ingr').value.split(',').map(s => s.trim()).filter(Boolean),
+        adicionais: adic,
+        ativo: $e('ge-ativo').checked, destaque: $e('ge-dest').checked,
+        ordem: it.ordem != null && it.cat === cat ? it.ordem : (Math.max(0, ...CAT.itens.map(i => i.ordem || 0)) + 1),
+      };
+      const sab = $e('ge-sab').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (sab.length) final.sabores = sab; else delete final.sabores;
+      if (cat === 'acai') { final.isAcai = true; final.acompGratis = Math.max(0, parseInt($e('ge-acai').value, 10) || 0); } else { delete final.isAcai; delete final.acompGratis; }
+      const ok = $e('ge-ok'); ok.disabled = true; ok.textContent = 'Salvando…';
+      msg.className = 'gx-msg'; msg.textContent = '';
+      try {
+        if (fotoNova) { const t = Date.now(); await DB.ref('fotos/' + final.id).set({ d: fotoNova, t }); final.foto = t; C.esquecerFoto(final.id); }
+        else if (removerFoto) { await DB.ref('fotos/' + final.id).remove(); final.foto = 0; C.esquecerFoto(final.id); }
+        await salvarItem(final);
+        avisar('✓ ' + final.nome + ' salvo'); fechar();
+      } catch (err) { msg.className = 'gx-msg err'; msg.textContent = erroTexto(err); ok.disabled = false; ok.textContent = 'Salvar'; }
+    };
+    setTimeout(() => $e(novo ? 'ge-nome' : 'ge-preco').focus(), 60);
+  }
+
+  function avisar(t) { if (typeof showToast === 'function') showToast(t); }
+
+  /* ───────────────────── PROMOÇÕES ───────────────────── */
+  const pr = document.getElementById('gx-promocoes');
+  const FORMATOS = { story: { w: 1080, h: 1920, nome: 'Status / Story', sub: '9:16' }, feed: { w: 1080, h: 1350, nome: 'Feed', sub: '4:5' }, quad: { w: 1080, h: 1080, nome: 'Quadrado', sub: '1:1' } };
+  const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', linhas: [{ id: '', preco: '', foto: null }] };
+  pr.innerHTML = `<div class="gx-wrap">
+    <div class="gx-h"><h2>Promoções do dia</h2><p>Escolha o item, digite o preço da promoção e baixe a imagem pronta para o WhatsApp ou o Instagram.</p></div>
+    <div class="gx-promo">
+      <div class="gx-panel">
+        <h4>1. Item e preço</h4><div id="gp-linhas"></div>
+        <button class="gx-btn sec wide" id="gp-mais" style="margin-top:10px">＋ Outro item na mesma imagem</button>
+        <h4 style="margin-top:18px">2. Textos</h4>
+        <label class="gx-f"><span>Título</span><input class="gx-inp" id="gp-tit" maxlength="28" value="${esc(st.titulo)}"></label>
+        <label class="gx-f"><span>Chamada (opcional)</span><input class="gx-inp" id="gp-cham" maxlength="40" value="${esc(st.chamada)}" placeholder="Ex.: Só hoje! · Até as 22h"></label>
+        <h4 style="margin-top:18px">3. Formato</h4>
+        <div class="gx-seg" id="gp-fmt">${Object.entries(FORMATOS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === st.formato}">${f.nome}<small>${f.sub}</small></button>`).join('')}</div>
+      </div>
+      <div class="gx-preview"><canvas id="gp-cv" width="1080" height="1920" aria-label="Prévia da imagem da promoção"></canvas>
+        <div class="gx-acts"><button class="gx-btn pri" id="gp-share">Compartilhar</button><button class="gx-btn" id="gp-baixar">Baixar imagem</button></div>
+        <div class="gx-msg" id="gp-msg" role="status"></div></div>
+    </div></div>`;
+  const $p = id => pr.querySelector('#' + id);
+
+  function opcoesItens(sel) {
+    return '<option value="">Escolha um item…</option>' + C.CATEGORIAS.map(c => {
+      const its = CAT.itens.filter(i => i.cat === c.id);
+      return its.length ? `<optgroup label="${c.emoji} ${esc(c.nome)}">${its.map(i => `<option value="${esc(i.id)}"${i.id === sel ? ' selected' : ''}>${esc(i.nome)} · ${brl(i.preco)}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+  }
+  function desenharLinhas() {
+    if (!CAT) return;
+    if (!st.iniciado && CAT.destaques.length) { st.iniciado = true; if (!st.linhas[0].id) st.linhas[0].id = CAT.destaques[0].id; }
+    $p('gp-linhas').innerHTML = st.linhas.map((l, k) => {
+      const it = CAT.item(l.id);
+      return `<div class="gx-pitem" data-k="${k}">
+        <div class="gx-pitem-h"><span>Item ${k + 1}</span>${st.linhas.length > 1 ? `<button data-rm="${k}">Remover</button>` : ''}</div>
+        <label class="gx-f" style="margin-top:6px"><span class="sr-only" hidden>Item</span><select class="gx-inp" data-campo="id">${opcoesItens(l.id)}</select></label>
+        <div class="gx-2">
+          <label class="gx-f"><span>Preço da promoção</span><input class="gx-inp" data-campo="preco" inputmode="decimal" value="${esc(l.preco)}" placeholder="${it ? String(it.preco).replace('.', ',') : '0,00'}"></label>
+          <label class="gx-f"><span>Foto (opcional)</span><span class="gx-btn sec gx-file" style="width:100%;font-size:14px">${l.foto ? '✓ Foto do dia' : '📷 Usar outra'}<input type="file" accept="image/*" data-campo="foto"></span></label>
+        </div>
+        <small style="display:block;color:var(--gx-muted);font-size:12.5px;margin-top:6px">${it ? (Number.isFinite(num(l.preco)) && num(l.preco) < it.preco ? 'Aparece “de ' + brl(it.preco) + ' por ' + brl(num(l.preco)) + '”.' : 'Sem preço menor, aparece só o preço normal.') : ''} ${l.foto ? '<a href="#" data-limpafoto="' + k + '">Voltar à foto do catálogo</a>' : ''}</small>
+      </div>`;
+    }).join('');
+    $p('gp-mais').hidden = st.linhas.length >= 4;
+  }
+  ouvintes.push(() => { desenharLinhas(); gerar(); });
+  $p('gp-linhas').addEventListener('change', async e => {
+    const box = e.target.closest('[data-k]'); if (!box) return;
+    const l = st.linhas[+box.dataset.k], campo = e.target.dataset.campo;
+    if (campo === 'id') { l.id = e.target.value; l.preco = ''; }
+    if (campo === 'foto' && e.target.files[0]) { try { l.foto = await prepararFoto(e.target.files[0], 900, 0.9); } catch (err) { $p('gp-msg').textContent = 'Não foi possível usar essa imagem.'; } }
+    desenharLinhas(); gerar();
+  });
+  $p('gp-linhas').addEventListener('input', e => {
+    if (e.target.dataset.campo !== 'preco') return;
+    st.linhas[+e.target.closest('[data-k]').dataset.k].preco = e.target.value; gerarDepois();
+  });
+  $p('gp-linhas').addEventListener('focusout', e => { if (e.target.dataset.campo === 'preco') desenharLinhas(); });
+  $p('gp-linhas').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]'); if (rm) { st.linhas.splice(+rm.dataset.rm, 1); desenharLinhas(); gerar(); }
+    const lf = e.target.closest('[data-limpafoto]'); if (lf) { e.preventDefault(); st.linhas[+lf.dataset.limpafoto].foto = null; desenharLinhas(); gerar(); }
+  });
+  $p('gp-mais').onclick = () => { st.linhas.push({ id: '', preco: '', foto: null }); desenharLinhas(); };
+  $p('gp-tit').addEventListener('input', e => { st.titulo = e.target.value; gerarDepois(); });
+  $p('gp-cham').addEventListener('input', e => { st.chamada = e.target.value; gerarDepois(); });
+  $p('gp-fmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.formato = b.dataset.f; $p('gp-fmt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
+
+  /* ── desenho da arte ── */
+  const carregar = src => new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const logoP = carregar('./pointbreak-logo.png');
+  const fontesP = document.fonts ? Promise.all(['italic 900 100px Archivo', '800 60px Archivo', '600 40px Archivo'].map(f => document.fonts.load(f).catch(() => 0))) : Promise.resolve();
+  const F = (peso, px, it = false) => `${it ? 'italic ' : ''}${peso} ${px}px Archivo, "Arial Black", system-ui, sans-serif`;
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function caber(g, txt, peso, max, larg, it) { let px = max; do { g.font = F(peso, px, it); if (g.measureText(txt).width <= larg) break; px -= 4; } while (px > 24); return px; }
+  function quebrar(g, txt, larg, maxL) {
+    const pal = String(txt).split(/\s+/).filter(Boolean), out = []; let lin = '';
+    pal.forEach(p => { const t = lin ? lin + ' ' + p : p; if (g.measureText(t).width > larg && lin) { out.push(lin); lin = p; } else lin = t; });
+    if (lin) out.push(lin);
+    if (out.length > maxL) { out.length = maxL; out[maxL - 1] = out[maxL - 1].replace(/\s*\S*$/, '') + '…'; }
+    return out;
+  }
+  function fundo(g, W, H) {
+    g.fillStyle = '#111316'; g.fillRect(0, 0, W, H);
+    let r = g.createRadialGradient(W * 0.85, H * 0.18, 0, W * 0.85, H * 0.18, W * 0.9);
+    r.addColorStop(0, '#e5561a66'); r.addColorStop(1, '#e5561a00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    r = g.createRadialGradient(W * 0.05, H * 0.95, 0, W * 0.05, H * 0.95, W * 0.8);
+    r.addColorStop(0, '#23a99f55'); r.addColorStop(1, '#23a99f00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = 0.05; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    for (let x = -H; x < W; x += 46) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }
+    g.restore();
+  }
+  function quadroFoto(g, img, cat, x, y, w, h, raio) {
+    g.save(); rr(g, x, y, w, h, raio); g.clip();
+    if (img) { const s = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s); }
+    else {
+      const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#2a2d32'); gr.addColorStop(1, '#0b0c0e'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+      const r = g.createRadialGradient(x + w * 0.7, y + h * 0.3, 0, x + w * 0.7, y + h * 0.3, w * 0.7); r.addColorStop(0, '#e5561a77'); r.addColorStop(1, '#e5561a00'); g.fillStyle = r; g.fillRect(x, y, w, h);
+      g.font = `${Math.round(Math.min(w, h) * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji(cat), x + w / 2, y + h / 2 + h * 0.03);
+    }
+    g.restore();
+    g.save(); rr(g, x, y, w, h, raio); g.lineWidth = Math.max(6, w * 0.012); g.strokeStyle = '#e5561a'; g.stroke(); g.restore();
+  }
+  function preco(g, v, x, y, px, cor, alinhar = 'left') {
+    const [i, c] = (Number(v) || 0).toFixed(2).split('.');
+    g.textBaseline = 'alphabetic';
+    const fR = F(900, px * 0.36, true), fI = F(900, px, true), fC = F(900, px * 0.42, true);
+    g.font = fR; const wR = g.measureText('R$ ').width; g.font = fI; const wI = g.measureText(i).width; g.font = fC; const wC = g.measureText(',' + c).width;
+    let x0 = alinhar === 'center' ? x - (wR + wI + wC) / 2 : alinhar === 'right' ? x - (wR + wI + wC) : x;
+    g.fillStyle = cor; g.textAlign = 'left';
+    g.font = fR; g.fillText('R$ ', x0, y - px * 0.5); g.font = fI; g.fillText(i, x0 + wR, y); g.font = fC; g.fillText(',' + c, x0 + wR + wI, y - px * 0.5);
+    return wR + wI + wC;
+  }
+  function riscado(g, txt, x, y, px, alinhar) {
+    g.font = F(700, px); g.fillStyle = '#a59e93'; g.textAlign = alinhar; g.textBaseline = 'alphabetic'; g.fillText(txt, x, y);
+    const w = g.measureText(txt).width, x0 = alinhar === 'center' ? x - w / 2 : alinhar === 'right' ? x - w : x;
+    g.strokeStyle = '#e5561a'; g.lineWidth = px * 0.1; g.beginPath(); g.moveTo(x0 - 4, y - px * 0.32); g.lineTo(x0 + w + 4, y - px * 0.32); g.stroke();
+  }
+  function dataHoje() {
+    const d = new Date();
+    const s = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+    return s.toUpperCase();
+  }
+
+  let gerando = 0, tm;
+  function gerarDepois() { clearTimeout(tm); tm = setTimeout(gerar, 180); }
+  async function gerar() {
+    if (!CAT) return;
+    const vez = ++gerando;
+    const fm = FORMATOS[st.formato], W = fm.w, H = fm.h, M = 64;
+    const linhas = st.linhas.map(l => ({ ...l, item: CAT.item(l.id) })).filter(l => l.item);
+    const fotos = await Promise.all(linhas.map(l => l.foto ? carregar(l.foto) : C.foto(DB, l.item.foto ? l.item.id : '').then(carregar)));
+    const [logo] = await Promise.all([logoP, fontesP]);
+    if (vez !== gerando) return;
+    const cv = $p('gp-cv'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    fundo(g, W, H);
+
+    // topo: logo + título + data
+    const L = st.formato === 'quad' ? 150 : 190;
+    if (logo) { g.save(); g.beginPath(); g.arc(M + L / 2, M + L / 2, L / 2, 0, Math.PI * 2); g.clip(); g.drawImage(logo, M, M, L, L); g.restore(); }
+    const tx = M + L + 34, tw = W - tx - M;
+    const titulo = (st.titulo || 'PROMOÇÃO').toUpperCase();
+    const tpx = caber(g, titulo, 900, st.formato === 'quad' ? 66 : 78, tw - 44, true);
+    g.font = F(900, tpx, true); const tW = Math.min(tw, g.measureText(titulo).width + 44);
+    const ty = M + L / 2 - tpx * 0.55;
+    g.fillStyle = '#e5561a'; rr(g, tx, ty - tpx * 0.62, tW, tpx * 1.3, 16); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(titulo, tx + 22, ty + 2);
+    g.font = F(800, 34); g.fillStyle = '#5fd0c6'; g.textBaseline = 'alphabetic'; g.fillText(dataHoje(), tx + 4, ty + tpx * 0.68 + 44);
+
+    const rodH = 132, topo = M + L + 44, base = H - rodH - 36;
+    if (!linhas.length) {
+      g.font = F(800, 44); g.fillStyle = '#a59e93'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Escolha um item ao lado', W / 2, (topo + base) / 2);
+    } else if (linhas.length === 1) {
+      const l = linhas[0], it = l.item, pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
+      const txtH = st.formato === 'quad' ? 330 : st.formato === 'feed' ? 420 : 520;
+      const fh = Math.max(200, base - topo - txtH), fw = Math.min(W - M * 2, st.formato === 'story' ? fh * 1.05 : fh * 1.25);
+      quadroFoto(g, fotos[0], it.cat, (W - fw) / 2, topo, fw, fh, 44);
+      let y = topo + fh + 28;
+      if (st.chamada) {
+        g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
+        g.fillStyle = '#23a99f'; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
+        y += 64;
+      }
+      const npx = caber(g, it.nome.toUpperCase(), 900, st.formato === 'quad' ? 92 : 112, W - M * 2, true);
+      g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      y += npx * 0.95; g.fillText(it.nome.toUpperCase(), W / 2, y);
+      const desc = it.desc || it.ingr.join(', ');
+      if (desc && st.formato !== 'quad') {
+        g.font = F(600, 34); g.fillStyle = '#c9c3ba';
+        quebrar(g, desc, W - M * 2 - 40, 2).forEach(t => { y += 46; g.fillText(t, W / 2, y); });
+      }
+      const ppx = st.formato === 'quad' ? 150 : 190;
+      const yPreco = Math.min(base, y + (temDe ? 70 : 20) + ppx * 0.95);
+      if (temDe) riscado(g, 'DE ' + brl(it.preco), W / 2, yPreco - ppx * 1.08, 44, 'center');
+      preco(g, promo, W / 2, yPreco, ppx, '#ffbe1a', 'center');
+    } else {
+      // vários itens: uma faixa por item
+      if (st.chamada) {
+        g.font = F(900, 34, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 44;
+        g.fillStyle = '#23a99f'; rr(g, M, topo - 8, cw, 58, 29); g.fill();
+        g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), M + 22, topo + 22);
+      }
+      const y0 = topo + (st.chamada ? 74 : 0), gap = 22, n = linhas.length;
+      const rh = Math.min(st.formato === 'story' ? 330 : 260, (base - y0 - gap * (n - 1)) / n);
+      linhas.forEach((l, k) => {
+        const it = l.item, y = y0 + k * (rh + gap), pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
+        g.fillStyle = '#ffffff10'; rr(g, M, y, W - M * 2, rh, 28); g.fill();
+        const fs = rh - 28; quadroFoto(g, fotos[k], it.cat, M + 14, y + 14, fs, fs, 22);
+        const x = M + 14 + fs + 30, larg = W - M - 30 - x;
+        const npx = caber(g, it.nome.toUpperCase(), 900, Math.min(64, rh * 0.24), larg, true);
+        g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        g.fillText(it.nome.toUpperCase(), x, y + 24 + npx);
+        const ppx = Math.min(110, rh * 0.38);
+        if (temDe) riscado(g, 'DE ' + brl(it.preco), x, y + 24 + npx + Math.min(34, rh * 0.12) + 10, Math.min(34, rh * 0.12), 'left');
+        preco(g, promo, x, y + rh - 26, ppx, '#ffbe1a', 'left');
+      });
+    }
+
+    // rodapé
+    g.fillStyle = '#e5561a'; g.fillRect(0, H - rodH, W, rodH);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const r1 = 'PEÇA PELO WHATSAPP ' + C.LOJA.whatsappTexto;
+    g.font = F(900, caber(g, r1, 900, 44, W - M * 2, true), true); g.fillText(r1, W / 2, H - rodH + 50);
+    g.font = F(700, 30); g.fillText(C.LOJA.instagram + '  ·  Retirada ou delivery', W / 2, H - rodH + 98);
+  }
+
+  const nomeArquivo = () => 'promocao-pointbreak-' + new Date().toISOString().slice(0, 10) + '.png';
+  const blob = () => new Promise(ok => $p('gp-cv').toBlob(ok, 'image/png'));
+  $p('gp-baixar').onclick = async () => {
+    const b = await blob(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = nomeArquivo(); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $p('gp-msg').className = 'gx-msg ok'; $p('gp-msg').textContent = 'Imagem baixada. Ela fica na pasta de downloads ou na galeria.';
+  };
+  $p('gp-share').onclick = async () => {
+    const f = new File([await blob()], nomeArquivo(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: 'Promoção Point Break' }); } catch (e) { /* cancelado */ }
+    } else { $p('gp-baixar').click(); $p('gp-msg').textContent = 'Este aparelho não compartilha direto: a imagem foi baixada.'; }
+  };
+  desenharLinhas(); gerar();
+  window.PB_GESTAO_PRONTO = true;
+});
+})();

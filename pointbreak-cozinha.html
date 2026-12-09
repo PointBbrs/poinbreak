@@ -296,7 +296,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
 <link rel="stylesheet" href="./pointbreak-acesso.css">
-<link rel="stylesheet" href="./pointbreak-impressao.css">
+<link rel="stylesheet" href="./pointbreak-impressao.css?v=3">
 </head>
 <body class="pb-kitchen">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -512,41 +512,7 @@ async function limparProntos(){
 // ── IMPRIMIR ──
 function imprimir(uid){
   const p=pedidos.find(x=>x.uid===uid);if(!p)return;
-  let linhas='';
-  (p.itens||[]).forEach(it=>{
-    linhas+=`<div style="display:flex;justify-content:space-between;margin:3px 0"><span>${it.qty}x ${it.nome}</span><span><b>R$ ${(it.subtotal||0).toFixed(2).replace('.',',')}</b></span></div>`;
-    if(it.removed&&it.removed.length) linhas+=`<div style="font-size:11px;padding-left:10px;color:#555">❌ Retirar: ${it.removed.join(', ')}</div>`;
-    if(it.extras&&it.extras.length) linhas+=`<div style="font-size:11px;padding-left:10px;color:#555">✅ Adicional: ${it.extras.map(x=>x.nome).join(', ')}</div>`;
-    if(it.acaiAcomp&&it.acaiAcomp.length) linhas+=`<div style="font-size:11px;padding-left:10px;color:#555">🫐 Acomp: ${it.acaiAcomp.join(', ')}</div>`;
-    if(it.sabor) linhas+=`<div style="font-size:11px;padding-left:10px;color:#555">Sabor: ${it.sabor}</div>`;
-    if(it.obs) linhas+=`<div style="font-size:11px;padding-left:10px;color:#555;font-style:italic">📝 ${it.obs}</div>`;
-  });
-  if((p.frete||0)>0) linhas+=`<div style="display:flex;justify-content:space-between;margin:3px 0"><span>🛵 Frete</span><span>R$ ${p.frete.toFixed(2).replace('.',',')}</span></div>`;
-
-  const pa=document.getElementById('print-area');
-  pa.innerHTML=`<div style="font-family:'Courier New',monospace;font-size:11px;color:#000;background:#fff;padding:4px;width:54mm;margin:0 auto">
-    <div style="text-align:center;margin-bottom:10px">
-      <div style="font-size:14px;font-weight:900;letter-spacing:1px">POINT BREAK</div>
-      <div style="font-size:11px;color:#444">CARNAPIN — LANCHERIA</div>
-      <div style="border-top:2px solid #000;margin:8px 0"></div>
-      <div style="font-size:20px;font-weight:900;letter-spacing:2px">COMANDA #${p.comanda||'???'}</div>${horarioAgendado(p)?`<div><b>AGENDADO PARA ${horarioAgendado(p)}</b></div>`:''}
-      <div style="font-size:11px;color:#444">${new Date().toLocaleDateString('pt-BR')} | ${p.hora||''}</div>
-    </div>
-    <div style="border-top:1px dashed #000;margin:8px 0"></div>
-    <div style="display:flex;justify-content:space-between;margin:3px 0"><span style="color:#444">Cliente</span><span style="font-weight:700">${p.nome||''}</span></div>
-    ${p.tel?`<div style="display:flex;justify-content:space-between;margin:3px 0"><span style="color:#444">Tel</span><span>${p.tel}</span></div>`:''}
-    <div style="display:flex;justify-content:space-between;margin:3px 0"><span style="color:#444">Entrega</span><span style="font-weight:700">${p.entrega==='delivery'?'🛵 Delivery':'🏠 Retirada'}</span></div>
-    ${p.entrega==='delivery'?`<div style="display:flex;justify-content:space-between;margin:3px 0"><span style="color:#444">Endereço</span><span>${p.end||''}${p.bairro?', '+p.bairro:''}</span></div>`:''}
-    <div style="display:flex;justify-content:space-between;margin:3px 0"><span style="color:#444">Pagamento</span><span style="font-weight:700">${p.pagto||''}</span></div>
-    <div style="border-top:2px solid #000;margin:10px 0 6px;font-weight:900;font-size:13px;letter-spacing:1px">ITENS DO PEDIDO</div>
-    ${linhas}
-    <div style="border-top:3px solid #000;margin:12px 0 8px"></div>
-    <div style="display:flex;justify-content:space-between">
-      <span style="font-size:16px;font-weight:900">TOTAL</span>
-      <span style="font-size:22px;font-weight:900">R$ ${(p.total||0).toFixed(2).replace('.',',')}</span>
-    </div>
-    <div style="border-top:1px dashed #000;margin:12px 0 6px;text-align:center;font-size:11px;color:#666">Obrigado pela preferência!<br>@pointbreaklanches</div>
-  </div>`;
+  document.getElementById('print-area').innerHTML=PointBreakPrint.cupom(p);
   imprimirCupomPointBreak();
 }
 
@@ -727,48 +693,7 @@ function iniciarAutoprint() {
 }
 
 function imprimirAutomatico(p) {
-  // Gera o HTML da comanda e imprime
-  var linhas = '';
-  (p.itens || []).forEach(function(it) {
-    linhas += '<div style="display:flex;justify-content:space-between;margin:2px 0"><span>' + it.qty + 'x ' + it.nome + '</span><span><b>R$ ' + (it.subtotal||0).toFixed(2).replace('.',',') + '</b></span></div>';
-    if (it.removed && it.removed.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">❌ ' + it.removed.join(', ') + '</div>';
-    if (it.extras && it.extras.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">✅ ' + it.extras.map(function(x){return x.nome;}).join(', ') + '</div>';
-    if (it.acaiAcomp && it.acaiAcomp.length) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">🫐 ' + it.acaiAcomp.join(', ') + '</div>';
-    if (it.sabor) linhas += '<div style="font-size:10px;padding-left:8px;color:#555">Sabor: ' + it.sabor + '</div>';
-    if (it.obs) linhas += '<div style="font-size:10px;padding-left:8px;color:#555;font-style:italic">📝 ' + it.obs + '</div>';
-  });
-  if ((p.frete||0) > 0) linhas += '<div style="display:flex;justify-content:space-between;margin:2px 0"><span>🛵 Frete</span><span>R$ ' + p.frete.toFixed(2).replace('.',',') + '</span></div>';
-
-  var comanda = String(p.comanda || '???').padStart(3,'0');
-  var receipt =
-    '<div style="font-family:Courier New,monospace;font-size:11px;color:#000;background:#fff;padding:4px;width:54mm">' +
-    '<div style="text-align:center;margin-bottom:8px">' +
-      '<div style="font-size:13px;font-weight:900;letter-spacing:1px">POINT BREAK</div>' +
-      '<div style="font-size:9px;color:#444">CARNAPIN — LANCHERIA</div>' +
-      '<div style="border-top:2px solid #000;margin:5px 0"></div>' +
-      '<div style="font-size:18px;font-weight:900;letter-spacing:2px">PEDIDO #' + comanda + '</div>' +
-      '<div style="font-size:9px;color:#444">' + new Date().toLocaleDateString('pt-BR') + ' | ' + (p.hora||'') + '</div>' +
-      '<div style="font-size:10px;font-weight:700;color:#000;margin-top:3px">📱 PEDIDO ONLINE</div>' +
-    '</div>' +
-    '<div style="border-top:1px dashed #000;margin:5px 0"></div>' +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Cliente</span><span style="font-weight:700">' + (p.nome||'') + '</span></div>' +
-    (p.tel ? '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Tel</span><span>' + p.tel + '</span></div>' : '') +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Entrega</span><span style="font-weight:700">' + (p.entrega==='delivery'?'🛵 Delivery':'🏠 Retirada') + '</span></div>' +
-    (p.entrega==='delivery' ? '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Endereço</span><span>' + (p.end||'') + (p.bairro?', '+p.bairro:'') + '</span></div>' : '') +
-    '<div style="display:flex;justify-content:space-between;margin:2px 0"><span style="color:#444">Pagamento</span><span style="font-weight:700">' + (p.pagto||'') + '</span></div>' +
-    '<div style="border-top:2px solid #000;margin:6px 0 4px;font-weight:900;font-size:11px">ITENS</div>' +
-    linhas +
-    '<div style="border-top:3px solid #000;margin:6px 0 4px"></div>' +
-    '<div style="display:flex;justify-content:space-between">' +
-      '<span style="font-size:13px;font-weight:900">TOTAL</span>' +
-      '<span style="font-size:17px;font-weight:900">R$ ' + (p.total||0).toFixed(2).replace('.',',') + '</span>' +
-    '</div>' +
-    '<div style="border-top:1px dashed #000;margin:6px 0 4px;text-align:center;font-size:9px;color:#666">Obrigado! @pointbreaklanches</div>' +
-    '</div>';
-
-  var pa = document.getElementById('print-area');
-  const agendamento = horarioAgendado(p);
-  pa.innerHTML = agendamento ? '<div class="pb-receipt-inner"><b>AGENDADO PARA '+agendamento+'</b>'+receipt+'</div>' : receipt;
+  document.getElementById('print-area').innerHTML = PointBreakPrint.cupom(p);
   imprimirCupomPointBreak(true);
 }
 
@@ -824,6 +749,8 @@ function imprimirCupomPointBreak(automatico = false){
  const paper=document.getElementById('pb-paper');
  const largura=paper && paper.value==='80'?80:58;
  if (automatico) {
+   const alvo=(window!==window.top&&(()=>{try{return window.top.PointBreakPrint}catch(e){return null}})())||window.PointBreakPrint;
+   if (alvo && alvo.automatico && alvo.btConectado && alvo.btConectado()) { alvo.automatico(area, largura); return; }
    if (area && area.hasChildNodes() && typeof window.print === 'function') {
      document.documentElement.style.setProperty('--pb-ticket', largura===80?'72mm':'48mm');
      window.print();
@@ -832,7 +759,7 @@ function imprimirCupomPointBreak(automatico = false){
  }
  PointBreakPrint.mostrar(area, largura);
 }
-</script><script src="./pointbreak-impressao.js?v=2"></script>
+</script><script src="./pointbreak-impressao.js?v=4"></script>
 </body>
 </html>
 

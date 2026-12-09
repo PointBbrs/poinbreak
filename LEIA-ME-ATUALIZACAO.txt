@@ -1,0 +1,90 @@
+POINT BREAK · ATUALIZAÇÃO DE 09/12/2026
+
+O QUE MUDOU
+1. Cardápio do cliente (pointbreak-cliente.html): visual novo "Praia", feito para o
+   celular e organizado também no PC (carrinho fixo ao lado).
+2. Agendamento simplificado: o cliente escolhe "Agora" ou "Agendar"; em "Agendar"
+   toca no dia e no horário (botões), sem a roleta de data e hora do celular.
+   Horário aceito: 18:00 às 23:30, de 30 em 30 min. Para mudar, edite HORARIO em
+   pointbreak-cardapio.js.
+3. Erro ao finalizar o pedido: o cliente não fica mais travado. Se o banco recusar,
+   aparece "Enviar pedido pelo WhatsApp" com o pedido completo, e o código do erro
+   aparece embaixo (ele diz a causa exata; veja abaixo).
+   Corrigido também: os acompanhamentos do açaí e a observação geral do pedido
+   não chegavam na cozinha. Agora chegam.
+4. Painel Admin reorganizado em gavetas, com o mesmo visual. Duas abas novas:
+   - Catálogo e preços: incluir, editar, excluir, tirar do cardápio quando
+     acabar (chave verde), marcar destaque e trocar a foto pelo celular.
+   - Promoções do dia: escolhe o item, digita o preço e baixa ou compartilha a
+     imagem pronta (Status/Story, Feed ou Quadrado), com logo, cores e contatos.
+5. Comandas (index.html) passam a usar o mesmo catálogo do painel.
+6. Impressão (comandas e cozinha): o botão Imprimir agora abre opções que funcionam
+   no celular:
+   - Imprimir na térmica (Bluetooth): Chrome no Android, direto na impressora,
+     sem app. Na primeira vez escolha a impressora na lista; depois ela fica
+     conectada e a impressão automática da cozinha usa ela.
+   - Imprimir pelo app RawBT: para térmicas que não aceitam o Bluetooth do
+     navegador. Instale "RawBT" na Play Store, pareie a impressora nele uma vez.
+   - Outra impressora (Wi-Fi/AirPrint) e Compartilhar PDF (iPhone).
+   Motivo do "nada acontecia": com o app instalado na tela inicial, o Android
+   ignora a impressão do sistema, e as térmicas Bluetooth não aparecem nela.
+
+ARQUIVOS PARA SUBIR (substituir/adicionar na raiz do repositório)
+  pointbreak-cliente.html   index.html   pointbreak-admin.html
+  pointbreak-cardapio.js    pointbreak-gestao.js
+  pointbreak-gestao.css     pointbreak-admin-v2.css
+  pointbreak-cozinha.html   pointbreak-impressao.js   pointbreak-impressao.css
+  LEIA-ME-ATUALIZACAO.txt
+Os outros arquivos continuam como estão.
+
+PASSOS NO FIREBASE (console.firebase.google.com, projeto pointbreak-426d2)
+A) Pedido do cliente: o código que aparece embaixo do erro diz a causa.
+   - "auth/admin-restricted-operation" ou "auth/operation-not-allowed":
+     Authentication > Sign-in method > Anônimo > Ativar.
+   - "PERMISSION_DENIED": as regras do banco recusam o pedido do cliente.
+     A regra de /pedidos precisa permitir que um usuário logado (inclusive o
+     anônimo) crie um pedido novo. Se a regra valida os campos, inclua o campo
+     agendadoPara (número). O cardápio já tenta de novo sem esse campo.
+   - "sem-resposta": internet do cliente ou banco fora do ar.
+B) Catálogo e fotos: nas Regras do Realtime Database, acrescente as duas entradas
+   abaixo, usando no lugar de CONDICAO_ADMIN a MESMA condição que hoje libera
+   "_acessoAdmin" para o administrador:
+
+     "cardapio": { ".read": true, ".write": "CONDICAO_ADMIN" },
+     "fotos":    { ".read": true, ".write": "CONDICAO_ADMIN" }
+
+   Sem isso, a aba Catálogo mostra "O Firebase recusou a gravação (permissão)"
+   e o cardápio continua com os preços do arquivo.
+   Na primeira alteração salva, o catálogo inteiro (43 itens) vai para o banco;
+   a partir daí, o que estiver no banco é o que vale.
+
+FOTOS
+Tire a foto pelo celular na própria aba Catálogo (botão "Colocar foto"). O sistema
+recorta quadrado, no centro, e reduz (cerca de 15 a 40 KB por foto), para todos os
+itens ficarem iguais. Sem foto, o item aparece com a ilustração da categoria.
+
+IMPRESSORA
+Escolha 58 mm ou 80 mm em "Bobina" conforme o papel. No iPhone não existe Bluetooth
+pelo navegador (limite da Apple): use Compartilhar e o app da impressora.
+
+TESTE ANTES DE DIVULGAR
+Faça um pedido de teste pelo celular (com agendamento, açaí e observação) e
+confira se ele aparece na cozinha.
+
+
+COMANDA IMPRESSA (novo modelo)
+- Saiu o cabecalho antigo "CARNAPIN — LANCHERIA" (sobra de outro sistema).
+- Agora: POINT BREAK no topo, numero do pedido grande, ONLINE/BALCAO e
+  DELIVERY/RETIRADA, quadro "AGENDADO PARA" quando for agendado,
+  itens em negrito com o que TIRAR em MAIUSCULAS, adicionais, acompanhamentos
+  do acai, observacao do pedido separada, subtotal/frete/TOTAL grande.
+- O mesmo modelo serve a cozinha, a impressao automatica e o balcao (comandas).
+
+
+SUA IMPRESSORA (MobilePrinter 58 mm, Iget)
+- Bobina 58 mm: deixe "58 mm" selecionado na cozinha.
+- Esse modelo costuma ser Bluetooth "comum" (nao BLE). Se ela nao aparecer
+  na lista ao tocar "Imprimir na termica", use o app RawBT (Play Store):
+  pareie a impressora no Bluetooth do Android, abra o RawBT, escolha ela,
+  e depois use o botao "Imprimir pelo app RawBT".
+- iPhone nao imprime nela pelo navegador. Use um celular Android na cozinha.
