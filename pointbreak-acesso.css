@@ -1,0 +1,24 @@
+:root[data-pb-gate="locked"] body > :not(#pb-staff-login) { display:none!important; }
+:root[data-pb-gate="open"] #pb-staff-login { display:none; }
+#pb-staff-login {
+  box-sizing:border-box; min-height:100dvh; padding:24px 16px; display:grid;
+  place-items:center; background:radial-gradient(ellipse at top,#dcece7,#f6f1e9 64%);
+  color:#262420; font:inherit; color-scheme:light;
+}
+.pb-access-card {
+  width:min(100%,390px); padding:25px; border:1px solid #dcd0c1; border-radius:20px;
+  background:#fffdf9; box-shadow:0 12px 36px #45322115;
+}
+.pb-access-card img { display:block; width:90px; height:auto; margin:0 auto 12px; }
+.pb-access-card h1 { color:#205653; font-size:24px; text-align:center; margin:0 0 5px; }
+.pb-access-card > p { color:#645b50; font-size:14px; text-align:center; margin:0 0 18px; }
+.pb-access-card form { display:grid; gap:7px; }
+.pb-access-card label { font-size:14px; font-weight:700; }
+.pb-access-card input { padding:11px 12px; border:1px solid #b9ab9a; border-radius:9px; color:#262420; background:#fff; width:100%; font:inherit; }
+.pb-access-card button, .pb-logout { border:1px solid transparent; border-radius:9px; padding:10px 13px; font:inherit; font-weight:750; cursor:pointer; }
+.pb-access-card button { margin-top:8px; background:#ac3d14; color:white; }
+.pb-logout { flex-shrink:0; background:#e0eeea; color:#205653; padding:8px 10px; font-size:13px; }
+.pb-access-card button:disabled { opacity:.65; cursor:default; }
+#pb-login-status { min-height:1em; font-size:13px; color:#912f2b; margin:4px 0 0; }
+@media print { #pb-staff-login { display:none!important; } }
+

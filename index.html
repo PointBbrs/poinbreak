@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pb-gate="locked">
 <head>
 <link rel="manifest" href="./pointbreak-comandas.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./point-break-192.png">
@@ -14,42 +14,9 @@
 <title>Point Break — Comandas</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script>
-var firebaseConfig = {
-  apiKey: "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9",
-  authDomain: "pointbreak-426d2.firebaseapp.com",
-  databaseURL: "https://pointbreak-426d2-default-rtdb.firebaseio.com",
-  projectId: "pointbreak-426d2",
-  storageBucket: "pointbreak-426d2.firebasestorage.app",
-  messagingSenderId: "1057881922750",
-  appId: "1:1057881922750:web:c37b5fb65c3065"
-};
-if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
-var DB = typeof firebase !== "undefined" ? firebase.database() : null;
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="./pointbreak-firebase.js"></script>
 
-// ===== FUNÇÕES FIREBASE =====
-function fbEnviarPedido(pedido) {
-  DB.ref('pedidos').push(pedido).catch(e => console.warn('Firebase erro:', e));
-}
-function fbOuvirPedidos(callback) {
-  DB.ref('pedidos').on('value', snap => {
-    const data = snap.val() || {};
-    const lista = Object.entries(data).map(([key, val]) => ({...val, _fbKey: key}));
-    callback(lista);
-  });
-}
-function fbAtualizarStatus(fbKey, status) {
-  DB.ref('pedidos/' + fbKey).update({ status }).catch(e => console.warn('Firebase erro:', e));
-}
-function fbRemoverPedido(fbKey) {
-  DB.ref('pedidos/' + fbKey).remove().catch(e => console.warn('Firebase erro:', e));
-}
-function fbLimparProntos(pedidos) {
-  pedidos.filter(p => p.status === 'pronto').forEach(p => {
-    if(p._fbKey) DB.ref('pedidos/' + p._fbKey).remove();
-  });
-}
-</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
@@ -194,8 +161,24 @@ select.form-input option{background:var(--card)}
 #print-area{display:none!important}
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
+<link rel="stylesheet" href="./pointbreak-acesso.css">
 </head>
 <body class="pb-internal">
+<section id="pb-staff-login" aria-labelledby="pb-access-title">
+  <div class="pb-access-card">
+    <img src="./pointbreak-logo.png" alt="Point Break">
+    <h1 id="pb-access-title">Comandas</h1>
+    <p>Área reservada ao administrador</p>
+    <form id="pb-login-form" method="post">
+      <label for="pb-email">E-mail</label>
+      <input id="pb-email" name="email" type="email" autocomplete="username" required>
+      <label for="pb-password">Senha</label>
+      <input id="pb-password" name="password" type="password" autocomplete="current-password" required>
+      <button id="pb-login-submit" type="submit" disabled>Entrar</button>
+      <p id="pb-login-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
 
 <header>
   <img class="hlogo" src="./pointbreak-logo.png" alt="Point Break">
@@ -203,6 +186,7 @@ select.form-input option{background:var(--card)}
     <h1>Point Break</h1>
     <p>Sistema de Comandas</p>
   </div>
+  <button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
   <div class="hright">
     <span>Comanda Nº</span>
     <strong id="num-display">001</strong>
@@ -312,7 +296,7 @@ select.form-input option{background:var(--card)}
         <label class="form-label">Observação</label>
         <textarea id="f-obs" class="pers-obs form-input" rows="2" placeholder="Alguma observação..."></textarea>
         <div class="err-msg" id="err-msg"></div>
-        <button class="btn-fin" onclick="finalizar()">✅ Finalizar Pedido</button>
+        <button id="pb-finalizar" type="button" class="btn-fin" onclick="finalizar()">✅ Finalizar Pedido</button>
       </div>
 
       <div class="success-screen" id="success-screen">
@@ -824,7 +808,7 @@ function updFreteCustom() {
 }
 
 // ===== FINALIZAR =====
-function finalizar() {
+async function finalizar() {
   var nome = document.getElementById('f-nome').value.trim();
   var cmd = document.getElementById('f-comanda').value.trim();
   var pagto = document.getElementById('f-pagto').value;
@@ -847,22 +831,34 @@ function finalizar() {
     err.classList.add('show'); return;
   }
   err.classList.remove('show');
-  // Incrementar comanda
-  incrementarComanda();
-  gerarImpressao();
-  // Enviar para Firebase / cozinha
+  const submit = document.getElementById('pb-finalizar');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  const submitLabel = submit.textContent;
+  submit.textContent = 'Enviando…';
   try {
     var cmdPad = String(cmd).padStart(3,'0');
     var frete2 = entrega==='delivery'&&freteSet?freteVal:0;
     var total2 = calcSub()+frete2;
-    fbEnviarPedido({
-      uid:'u'+Date.now(), comanda:cmdPad, nome:nome, pagto:pagto,
-      entrega:entrega, frete:frete2, total:total2,
+    await PointBreakFirebase.enviarPedido({
+      comanda:cmdPad, nome:nome, pagto:pagto,
+      tel:document.getElementById('f-tel').value.trim(),
+      end:entrega==='delivery'?end:'', bairro:entrega==='delivery'?bairro:'',
+      entrega:entrega, frete:frete2, total:total2, origem:'interno',
       hora:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
-      timestamp:Date.now(), status:'aguardando',
-      itens:cart.map(function(e){var et=e.extras.reduce(function(s,x){return s+x.preco;},0);return{nome:e.item.nome,qty:e.qty,subtotal:(e.item.preco+et)*e.qty,removed:e.removed||[],extras:e.extras||[],obs:e.obs,sabor:e.sabor,acaiAcomp:e.acaiAcomp||[]};})
+      status:'aguardando',
+      itens:cart.map(function(e){var et=e.extras.reduce(function(s,x){return s+x.preco;},0);return{nome:e.item.nome,qty:e.qty,subtotal:(e.item.preco+et)*e.qty,removed:e.removed||[],extras:e.extras||[],obs:e.obs||'',sabor:e.sabor||'',acaiAcomp:e.acaiAcomp||[]};})
     });
-  } catch(ex) { console.warn('Firebase:', ex); }
+  } catch(error) {
+    err.textContent = 'Não foi possível registrar o pedido. Confira a conexão e tente novamente.';
+    err.classList.add('show');
+    return;
+  } finally {
+    submit.disabled = false;
+    submit.textContent = submitLabel;
+  }
+  gerarImpressao();
+  incrementarComanda();
   document.getElementById('suc-num').textContent = '#' + String(cmd).padStart(3,'0');
   document.getElementById('suc-nome').textContent = nome;
   document.getElementById('cart-view').style.display = 'none';
@@ -986,3 +982,4 @@ document.querySelector('.cat-nav').addEventListener('click',event=>{
 })();
 </script></body>
 </html>
+

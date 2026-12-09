@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pb-gate="locked">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
@@ -324,24 +324,24 @@ return {drawToCanvas:drawQRtoCanvas};
 <meta name="apple-mobile-web-app-title" content="PB Admin">
 <meta name="application-name" content="PB Admin">
 <link rel="stylesheet" href="./pointbreak-brand.css">
+<link rel="stylesheet" href="./pointbreak-acesso.css">
 </head>
 <body class="pb-admin">
-
-<!-- ── TELA DE LOGIN ── -->
-<div class="login-screen" id="login-screen">
-  <img class="login-logo" id="login-logo" src="./pointbreak-logo.png" alt="Point Break">
-  <div class="login-title">Point Break</div>
-  <div class="login-sub">Painel Administrativo</div>
-  <div class="login-box">
-    <h3>🔐 Acesso Restrito</h3>
-    <div class="input-wrap">
-      <input type="password" id="input-senha" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')verificarSenha()">
-    </div>
-    <button class="btn-login" onclick="verificarSenha()">Entrar →</button>
-    <div class="login-err" id="login-err">❌ Senha incorreta. Tente novamente.</div>
+<section id="pb-staff-login" aria-labelledby="pb-access-title">
+  <div class="pb-access-card">
+    <img src="./pointbreak-logo.png" alt="Point Break">
+    <h1 id="pb-access-title">Painel administrativo</h1>
+    <p>Área reservada ao administrador</p>
+    <form id="pb-login-form" method="post">
+      <label for="pb-email">E-mail</label>
+      <input id="pb-email" name="email" type="email" autocomplete="username" required>
+      <label for="pb-password">Senha</label>
+      <input id="pb-password" name="password" type="password" autocomplete="current-password" required>
+      <button id="pb-login-submit" type="submit" disabled>Entrar</button>
+      <p id="pb-login-status" role="status" aria-live="polite"></p>
+    </form>
   </div>
-  <div class="login-footer">Point Break · Sistema Interno · v1.0</div>
-</div>
+</section>
 
 <!-- ── PAINEL ADMIN ── -->
 <div class="admin-screen" id="admin-screen">
@@ -352,7 +352,7 @@ return {drawToCanvas:drawQRtoCanvas};
       <h1>Painel Admin</h1>
       <p>Point Break · Acesso completo</p>
     </div>
-    <button class="btn-logout" onclick="logout()">Sair →</button>
+    <button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
   </div>
 
   <div class="status-bar">
@@ -460,19 +460,6 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="info-row"><span class="info-label">Versão</span><span class="info-val green">v1.0 — Jun 2026</span></div>
       </div>
     
-    <!-- ALTERAR SENHA -->
-    <div class="adm-section">
-      <div class="adm-section-title">🔐 Segurança</div>
-      <div class="info-card" id="senha-card">
-        <div class="info-row">
-          <span class="info-label">Senha atual</span>
-          <span class="info-val">••••••••</span>
-        </div>
-        <button onclick="abrirTrocarSenha()" style="width:100%;background:transparent;border:1.5px solid var(--gold);border-radius:10px;color:var(--gold);font-family:var(--font);font-size:13px;font-weight:700;padding:11px;cursor:pointer;margin-top:10px;transition:all 0.15s" onmouseover="this.style.background='var(--pb-orange-soft)'" onmouseout="this.style.background='transparent'">
-          🔐 Alterar Senha
-        </button>
-      </div>
-    </div>
 
 </div>
 
@@ -487,11 +474,10 @@ return {drawToCanvas:drawQRtoCanvas};
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="./pointbreak-firebase.js"></script>
 
 <script>
-// ── SENHA ──
-var SENHA = localStorage.getItem('pb_admin_senha') || 'pb2024';
-
 // ── LINKS ──
 const LINKS = {
   cardapio: 'https://pointbbrs.github.io/poinbreak/',
@@ -506,32 +492,6 @@ const QR_LABELS = {
 };
 
 let qrAtivo = 'cliente';
-
-// ── LOGIN ──
-function verificarSenha(){
-  const s = document.getElementById('input-senha').value;
-  const err = document.getElementById('login-err');
-  if(s === SENHA){
-    document.getElementById('login-screen').style.display='none';
-    document.getElementById('admin-screen').classList.add('show');
-    sessionStorage.setItem('pb_admin','1');
-    iniciarAdmin();
-  } else {
-    document.getElementById('input-senha').classList.add('err');
-    err.classList.add('show');
-    setTimeout(()=>{
-      document.getElementById('input-senha').classList.remove('err');
-      err.classList.remove('show');
-    }, 2500);
-  }
-}
-
-function logout(){
-  sessionStorage.removeItem('pb_admin');
-  document.getElementById('admin-screen').classList.remove('show');
-  document.getElementById('login-screen').style.display='flex';
-  document.getElementById('input-senha').value='';
-}
 
 // ── INIT ──
 function iniciarAdmin(){
@@ -608,17 +568,7 @@ function abrirFirebase(){
 // ── FIREBASE STATUS ──
 function verificarFirebase(){
   try {
-    const firebaseConfig = {
-      apiKey: "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9",
-      authDomain: "pointbreak-426d2.firebaseapp.com",
-      databaseURL: "https://pointbreak-426d2-default-rtdb.firebaseio.com",
-      projectId: "pointbreak-426d2",
-      storageBucket: "pointbreak-426d2.firebasestorage.app",
-      messagingSenderId: "1057881922750",
-      appId: "1:1057881922750:web:c37b5fb65c3065"
-    };
-    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    const db = PointBreakFirebase.database;
 
     db.ref('.info/connected').on('value', snap => {
       const ok = snap.val();
@@ -652,58 +602,13 @@ function showToast(msg){
   setTimeout(()=>t.classList.remove('show'), 2500);
 }
 
-// ── AUTO LOGIN ──
-window.addEventListener('DOMContentLoaded', ()=>{
-  if(sessionStorage.getItem('pb_admin')==='1'){
-    document.getElementById('login-screen').style.display='none';
-    document.getElementById('admin-screen').classList.add('show');
-    iniciarAdmin();
-  }
-  // Enter key on password
-  document.getElementById('input-senha').addEventListener('keydown', e=>{
-    if(e.key==='Enter') verificarSenha();
-  });
+PointBreakFirebase.quandoAdmin(() => {
+  document.getElementById('admin-screen').classList.add('show');
+  iniciarAdmin();
 });
 </script>
 
-<!-- Inject logo via JS to avoid HTML size issues -->
-<script>
-const LOGO_SRC = './pointbreak-logo.png';
-document.getElementById('login-logo').src = LOGO_SRC;
-document.getElementById('adm-logo').src = LOGO_SRC;
-</script>
-
-
-<!-- MODAL TROCAR SENHA -->
-<div class="overlay" id="ov-senha" onclick="if(event.target===this)fecharTrocarSenha()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:400;align-items:center;justify-content:center">
-  <div style="background:var(--surf);border-radius:20px;width:calc(100% - 32px);max-width:380px;border:2px solid var(--gold);animation:su 0.25s ease;padding:24px">
-    <div style="text-align:center;margin-bottom:20px">
-      <div style="font-size:32px;margin-bottom:8px">🔐</div>
-      <div style="font-size:18px;font-weight:900;color:var(--gold)">Alterar Senha</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px">A nova senha será salva no dispositivo</div>
-    </div>
-    <div style="margin-bottom:12px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Senha Atual</label>
-      <input type="password" id="inp-senha-atual" placeholder="Digite a senha atual" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
-    </div>
-    <div style="margin-bottom:12px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Nova Senha</label>
-      <input type="password" id="inp-senha-nova" placeholder="Mínimo 4 caracteres" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
-    </div>
-    <div style="margin-bottom:16px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px">Confirmar Nova Senha</label>
-      <input type="password" id="inp-senha-conf" placeholder="Repita a nova senha" style="width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:14px;padding:11px 13px;outline:none;transition:border-color 0.15s" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border)'">
-    </div>
-    <div id="senha-erro" style="background:#1f0808;border:1px solid var(--red);border-radius:8px;padding:9px 13px;font-size:13px;color:#f87171;margin-bottom:12px;display:none"></div>
-    <button class="pb-save-password" onclick="salvarSenha()" style="width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111;border:none;border-radius:11px;font-family:var(--font);font-size:15px;font-weight:900;padding:14px;cursor:pointer;transition:all 0.2s;margin-bottom:8px">
-      ✅ Salvar Nova Senha
-    </button>
-    <button onclick="fecharTrocarSenha()" style="width:100%;background:transparent;border:1.5px solid var(--border);border-radius:11px;color:var(--muted);font-family:var(--font);font-size:13px;font-weight:700;padding:12px;cursor:pointer">
-      Cancelar
-    </button>
-  </div>
-</div>
-
 </body>
 </html>
+
 

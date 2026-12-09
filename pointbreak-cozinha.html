@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pb-gate="locked">
 <head>
 <link rel="manifest" href="./pointbreak-cozinha.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./point-break-192.png">
@@ -15,40 +15,65 @@
 <title>Cozinha — Point Break</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="./pointbreak-firebase.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyB0Vb_lXfyMy44E29dRjZlihygq9",
-  authDomain: "pointbreak-426d2.firebaseapp.com",
-  databaseURL: "https://pointbreak-426d2-default-rtdb.firebaseio.com",
-  projectId: "pointbreak-426d2",
-  storageBucket: "pointbreak-426d2.firebasestorage.app",
-  messagingSenderId: "1057881922750",
-  appId: "1:1057881922750:web:c37b5fb65c3065"
-};
-firebase.initializeApp(firebaseConfig);
-const DB = firebase.database();
+const DB = PointBreakFirebase.database;
 
-// ===== FUNÇÕES FIREBASE =====
-function fbEnviarPedido(pedido) {
-  DB.ref('pedidos').push(pedido).catch(e => console.warn('Firebase erro:', e));
+function pedidoSeguro(value, key = '') {
+  const raw = value && typeof value === 'object' ? value : {};
+  const str = value => typeof value === 'string' ? value.replace(/[<>]/g, char => char === '<' ? '‹' : '›') : '';
+  const num = value => typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  const list = value => value && typeof value === 'object' ? Object.values(value) : [];
+  const txt = list => list.map(str);
+  return {
+    uid: typeof raw.uid === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.uid)
+      ? raw.uid : ('pedido-' + key.replace(/[^A-Za-z0-9_-]/g, '_')),
+    _fbKey: key,
+    comanda: str(raw.comanda), nome: str(raw.nome), tel: str(raw.tel),
+    hora: str(raw.hora), bairro: str(raw.bairro), end: str(raw.end), pagto: str(raw.pagto),
+    status: ['aguardando','preparo','pronto','cancelado'].includes(raw.status) ? raw.status : 'aguardando',
+    origem: raw.origem === 'cliente' ? 'cliente' : 'interno',
+    entrega: raw.entrega === 'delivery' ? 'delivery' : 'retirada',
+    timestamp: num(raw.timestamp), total: num(raw.total), frete: num(raw.frete),
+    agendadoPara: num(raw.agendadoPara),
+    itens: list(raw.itens).filter(item => item && typeof item === 'object').map(item => ({
+      nome: str(item.nome), qty: num(item.qty), subtotal: num(item.subtotal),
+      obs: str(item.obs), sabor: str(item.sabor),
+      removed: txt(list(item.removed)), acaiAcomp: txt(list(item.acaiAcomp)),
+      extras: list(item.extras).filter(extra => extra && typeof extra === 'object').map(extra => ({
+        nome: str(extra.nome), preco: num(extra.preco)
+      }))
+    }))
+  };
 }
+
 function fbOuvirPedidos(callback) {
   DB.ref('pedidos').on('value', snap => {
-    const data = snap.val() || {};
-    const lista = Object.entries(data).map(([key, val]) => ({...val, _fbKey: key}));
-    callback(lista);
-  });
+    const raw = snap.val();
+    const pedidos = raw && typeof raw === 'object'
+      ? Object.entries(raw).map(([key, value]) => pedidoSeguro(value, key)) : [];
+    callback(pedidos);
+  }, () => showToastCoz('Não foi possível carregar os pedidos. Confira o acesso ao Firebase.'));
 }
-function fbAtualizarStatus(fbKey, status) {
-  DB.ref('pedidos/' + fbKey).update({ status }).catch(e => console.warn('Firebase erro:', e));
+function fbAtualizarStatus(key, status) {
+  return DB.ref('pedidos').child(key).update({ status });
 }
-function fbRemoverPedido(fbKey) {
-  DB.ref('pedidos/' + fbKey).remove().catch(e => console.warn('Firebase erro:', e));
+function fbRemoverPedido(key) {
+  return DB.ref('pedidos').child(key).remove();
 }
-function fbLimparProntos(pedidos) {
-  pedidos.filter(p => p.status === 'pronto').forEach(p => {
-    if(p._fbKey) DB.ref('pedidos/' + p._fbKey).remove();
-  });
+async function fbLimparProntos(pedidos) {
+  const updates = Object.fromEntries(pedidos
+    .filter(p => p.status === 'pronto' && p._fbKey)
+    .map(p => [p._fbKey, null]));
+  if (Object.keys(updates).length) await DB.ref('pedidos').update(updates);
+}
+async function confirmarOperacao(promise) {
+  try { await promise; return true; }
+  catch (error) {
+    showToastCoz('Não foi possível alterar o pedido no Firebase.');
+    return false;
+  }
 }
 </script>
 <style>
@@ -270,8 +295,24 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 #print-area{display:none!important}
 @media print{@page{size:auto;margin:2mm}body:has(#print-area:not(:empty))>*:not(#print-area){display:none!important}#print-area:not(:empty){display:block!important;position:static!important}#print-area>div{box-sizing:border-box!important;width:100%!important;max-width:var(--pb-ticket,48mm)!important;margin:0 auto!important;padding:2px!important;overflow-wrap:anywhere}#print-area .pb-receipt-inner>div{width:100%!important}#print-area table{width:100%!important}}
 </style><link rel="stylesheet" href="./pointbreak-brand.css">
+<link rel="stylesheet" href="./pointbreak-acesso.css">
 </head>
 <body class="pb-kitchen">
+<section id="pb-staff-login" aria-labelledby="pb-access-title">
+  <div class="pb-access-card">
+    <img src="./pointbreak-logo.png" alt="Point Break">
+    <h1 id="pb-access-title">Cozinha</h1>
+    <p>Área reservada ao administrador</p>
+    <form id="pb-login-form" method="post">
+      <label for="pb-email">E-mail</label>
+      <input id="pb-email" name="email" type="email" autocomplete="username" required>
+      <label for="pb-password">Senha</label>
+      <input id="pb-password" name="password" type="password" autocomplete="current-password" required>
+      <button id="pb-login-submit" type="submit" disabled>Entrar</button>
+      <p id="pb-login-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
 
 <div class="hdr">
   <img src="./pointbreak-logo.png" alt="Point Break">
@@ -279,7 +320,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
     <h1>Cozinha</h1>
     <p>Point Break · Tempo real</p>
   </div>
-  <div class="clock" id="clock">00:00:00</div>
+  <div class="clock" id="clock">00:00:00</div><button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
 </div>
 
 <div class="statusbar">
@@ -436,10 +477,10 @@ function startTimer(p){
 }
 
 // ── AÇÕES ──
-function setSt(uid,status){
+async function setSt(uid,status){
   const p=pedidos.find(x=>x.uid===uid);if(!p)return;
+  if(p._fbKey && !await confirmarOperacao(fbAtualizarStatus(p._fbKey,status))) return;
   p.status=status;
-  if(p._fbKey) fbAtualizarStatus(p._fbKey,status);
   try{
     const h=new Date().toLocaleDateString('pt-BR');
     const k='pb_historico_'+h;
@@ -449,18 +490,18 @@ function setSt(uid,status){
   renderBoard();
 }
 
-function del(uid){
+async function del(uid){
   if(!confirm('Remover pedido da fila?'))return;
   const p=pedidos.find(x=>x.uid===uid);
-  if(p&&p._fbKey) fbRemoverPedido(p._fbKey);
+  if(p&&p._fbKey && !await confirmarOperacao(fbRemoverPedido(p._fbKey))) return;
   pedidos=pedidos.filter(x=>x.uid!==uid);
   if(timers[uid])clearInterval(timers[uid]);
   renderBoard();
 }
 
-function limparProntos(){
+async function limparProntos(){
   if(!confirm('Remover todos os pedidos prontos?'))return;
-  fbLimparProntos(pedidos);
+  if(!await confirmarOperacao(fbLimparProntos(pedidos))) return;
   pedidos.filter(p=>p.status==='pronto').forEach(p=>{if(timers[p.uid])clearInterval(timers[p.uid]);});
   pedidos=pedidos.filter(p=>p.status!=='pronto');
   renderBoard();
@@ -509,10 +550,10 @@ function imprimir(uid){
 
 // ── HISTÓRICO ──
 function getHist(){
-  try{const h=new Date().toLocaleDateString('pt-BR');const r=localStorage.getItem('pb_historico_'+h);return r?JSON.parse(r):[];}catch(e){return[];}
+  try{const h=new Date().toLocaleDateString('pt-BR');const r=localStorage.getItem('pb_historico_'+h);return r?JSON.parse(r).map(p=>pedidoSeguro(p,typeof p._fbKey==='string'?p._fbKey:'')):[];}catch(e){return[];}
 }
 
-function cancelarHistorico(uid) {
+async function cancelarHistorico(uid) {
   if (!confirm('Marcar pedido como CANCELADO?')) return;
   var h = new Date().toLocaleDateString('pt-BR');
   var k = 'pb_historico_' + h;
@@ -520,27 +561,25 @@ function cancelarHistorico(uid) {
     var lista = JSON.parse(localStorage.getItem(k) || '[]');
     var p = lista.find(function(x) { return x.uid === uid; });
     if (p) {
+      if (p._fbKey && !await confirmarOperacao(fbAtualizarStatus(p._fbKey, 'cancelado'))) return;
       p.status = 'cancelado';
       localStorage.setItem(k, JSON.stringify(lista));
-      // Also update Firebase if key exists
-      if (p._fbKey) fbAtualizarStatus(p._fbKey, 'cancelado');
     }
   } catch(e) {}
   abrirHist();
   showToastCoz('⚠️ Pedido marcado como cancelado');
 }
 
-function excluirHistorico(uid) {
+async function excluirHistorico(uid) {
   if (!confirm('Excluir este pedido do histórico?')) return;
   var h = new Date().toLocaleDateString('pt-BR');
   var k = 'pb_historico_' + h;
   try {
     var lista = JSON.parse(localStorage.getItem(k) || '[]');
     var p = lista.find(function(x) { return x.uid === uid; });
+    if (p && p._fbKey && !await confirmarOperacao(fbRemoverPedido(p._fbKey))) return;
     lista = lista.filter(function(x) { return x.uid !== uid; });
     localStorage.setItem(k, JSON.stringify(lista));
-    // Also remove from Firebase
-    if (p && p._fbKey) fbRemoverPedido(p._fbKey);
     // Remove from active queue too
     pedidos = pedidos.filter(function(x) { return x.uid !== uid; });
   } catch(e) {}
@@ -750,7 +789,7 @@ function verificarNovosPedidos(lista) {
 }
 
 
-window.addEventListener('load',function(){
+PointBreakFirebase.quandoAdmin(function(){
   iniciarAutoprint();
   fbOuvirPedidos(function(lista){
     pedidos=lista;
@@ -787,3 +826,4 @@ function imprimirCupomPointBreak(){
 }
 </script></body>
 </html>
+
