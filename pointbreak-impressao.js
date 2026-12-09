@@ -94,12 +94,13 @@
       dialog.remove();
     });
     dialog.querySelector('[data-close]').onclick = () => dialog.close();
-    dialog.querySelector('[data-print]').onclick = () => {
-      if (typeof window.print === 'function') window.print();
-      else dialog.querySelector('[data-print-status]').textContent = 'Use Compartilhar PDF para imprimir neste aparelho.';
-    };
-    dialog.querySelector('[data-pdf]').onclick = async () => {
-      const status = dialog.querySelector('[data-print-status]');
+    const status = dialog.querySelector('[data-print-status]');
+    const printButton = dialog.querySelector('[data-print]');
+    const pdfButton = dialog.querySelector('[data-pdf]');
+    const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    async function compartilharPDF() {
       try {
         const file = pdfComanda(receipt.innerText, largura);
         if (navigator.canShare && navigator.canShare({files:[file]})) {
@@ -116,7 +117,24 @@
       } catch(error) {
         if (error.name !== 'AbortError') status.textContent = 'Não foi possível compartilhar. Tente pelo Safari.';
       }
-    };
+    }
+
+    pdfButton.onclick = compartilharPDF;
+    if (appleMobile) {
+      pdfButton.hidden = true;
+      printButton.onclick = compartilharPDF;
+      dialog.querySelector('.pb-print-controls p').textContent =
+        'Toque em Imprimir e escolha a opção de impressão ou o app da térmica no menu do iPhone.';
+    } else {
+      printButton.onclick = () => {
+        try {
+          if (typeof window.print !== 'function') throw new Error('Impressão indisponível');
+          window.print();
+        } catch (error) {
+          status.textContent = 'Use Compartilhar PDF para imprimir neste navegador.';
+        }
+      };
+    }
     document.body.appendChild(dialog);
     dialog.showModal();
     document.documentElement.classList.add('pb-ticket-open');
@@ -136,4 +154,5 @@
 
   window.PointBreakPrint = Object.freeze({ abrir, mostrar });
 })();
+
 
