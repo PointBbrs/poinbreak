@@ -321,7 +321,7 @@
         status.textContent = '✓ Enviado para ' + (bt.device && bt.device.name || 'a impressora') + '. Ela fica conectada para os próximos pedidos.';
       } catch (e) {
         const msg = String(e && e.message || '');
-        if (e && e.name === 'NotFoundError') status.textContent = 'Nenhuma impressora escolhida. Ligue a impressora e tente de novo.';
+        if (e && e.name === 'NotFoundError') status.textContent = 'A impressora não apareceu na lista? Ela é do tipo Bluetooth comum (como a MobilePrinter/MTP-II): use "Imprimir pelo app RawBT".';
         else if (e && e.code === 'sem-canal' || /GATT|Unsupported|not supported/i.test(msg)) status.textContent = 'Esta impressora não aceita Bluetooth direto do navegador. Use "Imprimir pelo app RawBT".';
         else status.textContent = 'Não conectou à impressora (' + (e && e.name || 'erro') + '). Confira se está ligada e perto, e tente de novo.';
       }
@@ -353,7 +353,7 @@
     } else if (temBluetooth()) {
       dica.textContent = btConectado()
         ? 'Impressora conectada: ' + (bt.device.name || '') + '.'
-        : 'Primeira vez: ligue a impressora, toque em "Imprimir na térmica" e escolha ela na lista.';
+        : 'Primeira vez: ligue a impressora e toque em "Imprimir na térmica". Se ela não aparecer na lista, use o RawBT (é o caminho certo para a MobilePrinter).';
     } else if (android) {
       dica.textContent = 'Use o Chrome para imprimir direto pelo Bluetooth, ou o app RawBT.';
     }

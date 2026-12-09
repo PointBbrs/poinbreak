@@ -79,3 +79,12 @@ COMANDA IMPRESSA (novo modelo)
   itens em negrito com o que TIRAR em MAIUSCULAS, adicionais, acompanhamentos
   do acai, observacao do pedido separada, subtotal/frete/TOTAL grande.
 - O mesmo modelo serve a cozinha, a impressao automatica e o balcao (comandas).
+
+
+SUA IMPRESSORA (MobilePrinter 58 mm, Iget)
+- Bobina 58 mm: deixe "58 mm" selecionado na cozinha.
+- Esse modelo costuma ser Bluetooth "comum" (nao BLE). Se ela nao aparecer
+  na lista ao tocar "Imprimir na termica", use o app RawBT (Play Store):
+  pareie a impressora no Bluetooth do Android, abra o RawBT, escolha ela,
+  e depois use o botao "Imprimir pelo app RawBT".
+- iPhone nao imprime nela pelo navegador. Use um celular Android na cozinha.
