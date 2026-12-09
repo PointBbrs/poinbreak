@@ -319,8 +319,8 @@ return {drawToCanvas:drawQRtoCanvas};
 </script>
 
 <link rel="manifest" href="./pointbreak-admin.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/point-break-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/point-break-apple.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./point-break-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./point-break-apple.png">
 <meta name="apple-mobile-web-app-title" content="PB Admin">
 <meta name="application-name" content="PB Admin">
 <link rel="stylesheet" href="./pointbreak-brand.css">
@@ -329,7 +329,7 @@ return {drawToCanvas:drawQRtoCanvas};
 
 <!-- ── TELA DE LOGIN ── -->
 <div class="login-screen" id="login-screen">
-  <img class="login-logo" id="login-logo" src="./icons/pointbreak-logo.png" alt="Point Break">
+  <img class="login-logo" id="login-logo" src="./pointbreak-logo.png" alt="Point Break">
   <div class="login-title">Point Break</div>
   <div class="login-sub">Painel Administrativo</div>
   <div class="login-box">
@@ -347,7 +347,7 @@ return {drawToCanvas:drawQRtoCanvas};
 <div class="admin-screen" id="admin-screen">
 
   <div class="adm-header">
-    <img class="adm-logo" id="adm-logo" src="./icons/pointbreak-logo.png" alt="Point Break">
+    <img class="adm-logo" id="adm-logo" src="./pointbreak-logo.png" alt="Point Break">
     <div class="adm-title">
       <h1>Painel Admin</h1>
       <p>Point Break · Acesso completo</p>
@@ -372,7 +372,7 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="app-info">
           <div class="app-name">Cardápio Interno</div>
           <div class="app-desc">Gerar comandas · Pedidos do atendente · Impressão</div>
-          <div class="app-url">pointbreakbrs.github.io/pointbreak/</div>
+          <div class="app-url">pointbbrs.github.io/poinbreak/</div>
         </div>
         <div class="app-arrow">→</div>
       </a>
@@ -382,7 +382,7 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="app-info">
           <div class="app-name">Painel da Cozinha</div>
           <div class="app-desc">Fila de pedidos · Status em tempo real · Histórico</div>
-          <div class="app-url">pointbreakbrs.github.io/pointbreak/pointbreak-cozinha.html</div>
+          <div class="app-url">pointbbrs.github.io/poinbreak/pointbreak-cozinha.html</div>
         </div>
         <div class="app-arrow">→</div>
       </a>
@@ -392,7 +392,7 @@ return {drawToCanvas:drawQRtoCanvas};
         <div class="app-info">
           <div class="app-name">Cardápio do Cliente</div>
           <div class="app-desc">Pedidos online · PIX · WhatsApp · Delivery</div>
-          <div class="app-url">pointbreakbrs.github.io/pointbreak/pointbreak-cliente.html</div>
+          <div class="app-url">pointbbrs.github.io/poinbreak/pointbreak-cliente.html</div>
         </div>
         <div class="app-arrow">→</div>
       </a>
@@ -494,9 +494,9 @@ var SENHA = localStorage.getItem('pb_admin_senha') || 'pb2024';
 
 // ── LINKS ──
 const LINKS = {
-  cardapio: 'https://pointbreakbrs.github.io/pointbreak/',
-  cozinha:  'https://pointbreakbrs.github.io/pointbreak/pointbreak-cozinha.html',
-  cliente:  'https://pointbreakbrs.github.io/pointbreak/pointbreak-cliente.html',
+  cardapio: 'https://pointbbrs.github.io/poinbreak/',
+  cozinha:  'https://pointbbrs.github.io/poinbreak/pointbreak-cozinha.html',
+  cliente:  'https://pointbbrs.github.io/poinbreak/pointbreak-cliente.html',
 };
 
 const QR_LABELS = {
@@ -668,7 +668,7 @@ window.addEventListener('DOMContentLoaded', ()=>{
 
 <!-- Inject logo via JS to avoid HTML size issues -->
 <script>
-const LOGO_SRC = './icons/pointbreak-logo.png';
+const LOGO_SRC = './pointbreak-logo.png';
 document.getElementById('login-logo').src = LOGO_SRC;
 document.getElementById('adm-logo').src = LOGO_SRC;
 </script>
@@ -706,3 +706,4 @@ document.getElementById('adm-logo').src = LOGO_SRC;
 
 </body>
 </html>
+
