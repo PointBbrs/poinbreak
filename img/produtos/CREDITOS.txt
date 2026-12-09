@@ -2,26 +2,48 @@ Fotos ilustrativas do Pexels (licenca livre, uso comercial permitido, sem atribu
 Troque pela foto real no painel: Catalogo e precos > item > Colocar foto.
 
 b1.jpg  https://www.pexels.com/photo/19247567/
-b2.jpg  https://www.pexels.com/photo/30500748/
-b3.jpg  https://www.pexels.com/photo/28902882/
-b4.jpg  https://www.pexels.com/photo/31450815/
-b5.jpg  https://www.pexels.com/photo/15010290/
-b6.jpg  https://www.pexels.com/photo/3738762/
-b7.jpg  https://www.pexels.com/photo/13573663/
-p1.jpg  https://www.pexels.com/photo/6054485/
-p2.jpg  https://www.pexels.com/photo/15010282/
-p3.jpg  https://www.pexels.com/photo/37118885/
-p4.jpg  https://www.pexels.com/photo/15010282/
-acai1.jpg  https://www.pexels.com/photo/6637835/
-acai2.jpg  https://www.pexels.com/photo/38606024/
-acai3.jpg  https://www.pexels.com/photo/6771602/
-beb1.jpg  https://www.pexels.com/photo/30554816/
-beb3.jpg  https://www.pexels.com/photo/4113669/
-beb4.jpg  https://www.pexels.com/photo/35020136/
-beb5.jpg  https://www.pexels.com/photo/11942002/
-beb6.jpg  https://www.pexels.com/photo/2728656/
 beb7.jpg  https://www.pexels.com/photo/4068324/
 beb8.jpg  https://www.pexels.com/photo/19731230/
-beb9.jpg  https://www.pexels.com/photo/5055187/
 beb11.jpg  https://www.pexels.com/photo/17650224/
 beb12.jpg  https://www.pexels.com/photo/1292294/
+
+Imagens ilustrativas geradas para o cardápio da Point Break:
+dog1.jpg  Dog Simples
+dog2.jpg  Dog Duplo
+dog3.jpg  Dog Linguiça
+dog4.jpg  Dog Bife
+dog5.jpg  Dog Frango
+dog6.jpg  Dog Bagunça
+x1.jpg  Xis Salada
+x2.jpg  Xis Frango
+x3.jpg  Xis Calabresa
+x4.jpg  Xis Bacon
+x5.jpg  Xis Coração
+x6.jpg  Xis Bagunça
+x7.jpg  Xis Campeiro
+x8.jpg  Torradão
+f1.jpg  Porção de Fritas M
+f2.jpg  Porção de Fritas G
+f3.jpg  Picadão
+beb2.jpg  Fruki 2L
+beb10.jpg  Fruki Lata
+b2.jpg  X-Burguer
+b3.jpg  Break Picante
+b4.jpg  Break Burguer
+b5.jpg  Point Burguer
+b6.jpg  Break Cheddar
+b7.jpg  Da Casa
+p1.jpg  Pastel Carne
+p2.jpg  Pastel Frango
+p3.jpg  Pastel Frango c/ Catupiry
+p4.jpg  Pastel Chocolate
+acai1.jpg  Açaí 300ml
+acai2.jpg  Açaí 500ml
+acai3.jpg  Açaí 700ml
+beb1.jpg  Pepsi 2L
+beb3.jpg  Coca-Cola 2L
+beb4.jpg  Coca-Cola 600ml
+beb5.jpg  Pepsi 600ml
+beb6.jpg  Água c/ Gás
+beb9.jpg  Amstel Lata
+As fotos ilustram a apresentação e as embalagens. Para substituir, use o painel Catálogo e preços.

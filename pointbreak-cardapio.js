@@ -169,7 +169,9 @@ const numero=v=>{const n=typeof v==='number'?v:parseFloat(String(v).replace(',',
 /* Fotos ilustrativas que vêm com o site (img/produtos). A foto real colocada no
    painel (Firebase /fotos) sempre tem prioridade sobre elas. */
 const ILUSTRATIVAS=new Set(['b1','b2','b3','b4','b5','b6','b7','p1','p2','p3','p4','acai1','acai2','acai3',
-  'beb1','beb3','beb4','beb5','beb6','beb7','beb8','beb9','beb11','beb12']);
+  'beb1','beb3','beb4','beb5','beb6','beb7','beb8','beb9','beb11','beb12',
+  'dog1','dog2','dog3','dog4','dog5','dog6','x1','x2','x3','x4','x5','x6','x7','x8',
+  'f1','f2','f3','beb2','beb10']);
 function imgIlustrativa(id){return ILUSTRATIVAS.has(id)?'img/produtos/'+id+'.jpg':'';}
 
 function normalizarItem(raw,ordemPadrao){
