@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261209-3"></script>
+<script src="./pointbreak-cardapio.js?v=20261209-4"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -407,12 +407,12 @@ let enviado=null;
 
 function emojiCat(id){const c=C.categoria(id);return c?c.emoji:'🍔';}
 function ph(item,cls=''){
-  return `<div class="ph cat-${esc(item.cat)} ${cls}" data-foto="${item.foto?esc(item.id):''}"><span aria-hidden="true">${emojiCat(item.cat)}</span></div>`;
+  return `<div class="ph cat-${esc(item.cat)} ${cls}" data-foto="${item.foto||item.img?esc(item.id):''}"><span aria-hidden="true">${emojiCat(item.cat)}</span></div>`;
 }
 const fotoObs='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){fotoObs.unobserve(e.target);carregarFoto(e.target);}}),{rootMargin:'300px'}):null;
 function carregarFoto(el){
   const id=el.dataset.foto;if(!id)return;
-  C.foto(DB,id).then(url=>{if(!url)return;const img=new Image();img.alt='';img.onload=()=>img.classList.add('pb-in');img.src=url;el.appendChild(img);});
+  C.fotoItem(DB,CAT&&CAT.item(id)).then(url=>{if(!url)return;const img=new Image();img.alt='';img.onload=()=>img.classList.add('pb-in');img.src=url;el.appendChild(img);});
 }
 function observarFotos(root){root.querySelectorAll('.ph[data-foto]:not([data-foto=""])').forEach(el=>fotoObs?fotoObs.observe(el):carregarFoto(el));}
 

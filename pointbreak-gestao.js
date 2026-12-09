@@ -90,7 +90,7 @@ PointBreakFirebase.quandoAdmin(() => {
       if (!itens.length) return;
       h += `<div class="gx-cat">${c.emoji} ${esc(c.nome)}</div><div class="gx-list">` + itens.map(i => `
         <div class="gx-row${i.ativo ? '' : ' off'}">
-          <button class="gx-thumb" data-ed="${esc(i.id)}" data-foto="${i.foto ? esc(i.id) : ''}" aria-label="Editar ${esc(i.nome)}">${emoji(i.cat)}</button>
+          <button class="gx-thumb" data-ed="${esc(i.id)}" data-foto="${i.foto || i.img ? esc(i.id) : ''}" aria-label="Editar ${esc(i.nome)}">${emoji(i.cat)}</button>
           <button class="gx-row-b" data-ed="${esc(i.id)}" style="border:0;background:none;text-align:left;padding:0">
             <span class="gx-row-n">${esc(i.nome)}</span>
             <span class="gx-row-p">${brl(i.preco)}</span>${i.ativo ? '' : '<span class="gx-tag off">Fora do cardápio</span>'}${i.destaque ? '<span class="gx-tag star">★ Destaque</span>' : ''}
@@ -100,7 +100,7 @@ PointBreakFirebase.quandoAdmin(() => {
     });
     $c('gc-lista').innerHTML = h || '<p style="color:var(--gx-muted);padding:20px 0">Nenhum item encontrado.</p>';
     $c('gc-lista').querySelectorAll('[data-foto]:not([data-foto=""])').forEach(el =>
-      C.foto(DB, el.dataset.foto).then(u => { if (u) { const im = new Image(); im.src = u; im.alt = ''; el.appendChild(im); } }));
+      C.fotoItem(DB, CAT.item(el.dataset.foto)).then(u => { if (u) { const im = new Image(); im.src = u; im.alt = ''; el.appendChild(im); } }));
   }
   ouvintes.push(desenharCatalogo);
   desenharCatalogo();
@@ -136,8 +136,9 @@ PointBreakFirebase.quandoAdmin(() => {
       <div class="gx-sheet-b">
         <div class="gx-photo"><div class="gx-thumb" id="ge-ft">${emoji(it.cat)}</div>
           <div class="gx-photo-a">
-            <label class="gx-btn sec gx-file">📷 ${it.foto ? 'Trocar foto' : 'Colocar foto'}<input type="file" accept="image/*" id="ge-file"></label>
+            <label class="gx-btn sec gx-file">📷 ${it.foto ? 'Trocar foto' : it.img ? 'Colocar foto real' : 'Colocar foto'}<input type="file" accept="image/*" id="ge-file"></label>
             <button class="gx-btn sec" id="ge-rmf" ${it.foto ? '' : 'hidden'}>Remover foto</button>
+            ${!it.foto && it.img ? '<small style="color:#b4530c;font-size:12.5px;font-weight:700">Foto ilustrativa (da internet). Troque pela foto real do seu lanche.</small>' : ''}
             <small style="color:var(--gx-muted);font-size:12.5px">Tire a foto de cima ou de frente, com o lanche no centro. O sistema recorta quadrado para ficar igual aos outros.</small>
           </div></div>
         <label class="gx-f"><span>Nome</span><input class="gx-inp" id="ge-nome" maxlength="60" value="${esc(it.nome)}" placeholder="Ex.: Xis Bacon"></label>
@@ -165,10 +166,10 @@ PointBreakFirebase.quandoAdmin(() => {
     document.addEventListener('keydown', esc_);
     ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) fechar(); });
     const mostrarFoto = url => { const t = $e('ge-ft'); t.textContent = url ? '' : emoji($e('ge-cat').value); if (url) { const im = new Image(); im.src = url; im.alt = ''; t.appendChild(im); } };
-    if (it.foto) C.foto(DB, it.id).then(u => { if (u && !fotoNova && !removerFoto) mostrarFoto(u); });
+    if (it.foto || it.img) C.fotoItem(DB, it).then(u => { if (u && !fotoNova && !removerFoto) mostrarFoto(u); });
     const acaiVis = () => { const c = $e('ge-cat').value; $e('ge-acai-f').hidden = c !== 'acai'; };
     acaiVis();
-    $e('ge-cat').addEventListener('change', () => { acaiVis(); if (!fotoNova && !it.foto) mostrarFoto(''); });
+    $e('ge-cat').addEventListener('change', () => { acaiVis(); if (!fotoNova && !it.foto && !it.img) mostrarFoto(''); });
     $e('ge-file').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       $e('ge-msg').className = 'gx-msg'; $e('ge-msg').textContent = 'Preparando a foto…';
@@ -176,7 +177,7 @@ PointBreakFirebase.quandoAdmin(() => {
       catch (err) { $e('ge-msg').className = 'gx-msg err'; $e('ge-msg').textContent = 'Não foi possível usar essa imagem. Tente outra foto.'; }
       e.target.value = '';
     });
-    $e('ge-rmf').onclick = () => { fotoNova = null; removerFoto = true; mostrarFoto(''); $e('ge-rmf').hidden = true; };
+    $e('ge-rmf').onclick = () => { fotoNova = null; removerFoto = true; mostrarFoto(it.img || ''); $e('ge-rmf').hidden = true; };
     if ($e('ge-del')) $e('ge-del').onclick = async () => {
       if (!confirm('Excluir "' + it.nome + '" do catálogo? Isso não tem volta.')) return;
       try {
@@ -355,7 +356,7 @@ PointBreakFirebase.quandoAdmin(() => {
     const vez = ++gerando;
     const fm = FORMATOS[st.formato], W = fm.w, H = fm.h, M = 64;
     const linhas = st.linhas.map(l => ({ ...l, item: CAT.item(l.id) })).filter(l => l.item);
-    const fotos = await Promise.all(linhas.map(l => l.foto ? carregar(l.foto) : C.foto(DB, l.item.foto ? l.item.id : '').then(carregar)));
+    const fotos = await Promise.all(linhas.map(l => l.foto ? carregar(l.foto) : C.fotoItem(DB, l.item).then(carregar)));
     const [logo] = await Promise.all([logoP, fontesP]);
     if (vez !== gerando) return;
     const cv = $p('gp-cv'); cv.width = W; cv.height = H;
