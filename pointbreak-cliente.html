@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261210-1"></script>
+<script src="./pointbreak-cardapio.js?v=20261210-2"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -244,6 +244,9 @@ select.inp{appearance:none;background:var(--surface) url("data:image/svg+xml,%3C
 .pix .key{margin-top:10px;display:flex;align-items:center;gap:10px;background:var(--teal-soft);border-radius:12px;padding:10px 12px;width:100%;text-align:left}
 .pix .key b{font-size:17px;letter-spacing:.02em;flex:1}
 .pix .key em{font-style:normal;font-weight:800;font-size:13px;color:var(--teal-d)}
+.pix-passos{margin:12px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.pix-passos li{margin-top:4px}
+.pix-passos b{color:var(--ink)}
 .pix .val{font-size:26px;font-weight:900;margin-top:10px}
 .ok .btn{margin-top:10px}
 
@@ -808,19 +811,26 @@ function sucesso(p,via){
     ${p.agendadoPara?`<span class="when">🗓️ ${esc(fmtAgenda(p.agendadoPara))}</span>`:''}`;
   if(p.pagto==='PIX')h+=`<div class="pix"><h5>💠 Pague com PIX</h5><p style="font-size:13.5px;color:var(--muted)">Chave ${esc(LOJA.pixTipo)} · Favorecido: Point Break</p>
     <button class="key" id="pix-copy"><b>${esc(LOJA.pix)}</b><em>Copiar</em></button><div class="val">${brl(p.total)}</div>
-    <p style="font-size:13.5px;color:var(--muted)">Depois, mande o comprovante no WhatsApp.</p></div>`;
+    <ol class="pix-passos"><li>Copie a chave e pague no app do seu banco.</li>
+      <li>Tire um print do comprovante.</li>
+      <li>Toque em <b>Enviar comprovante</b>: o WhatsApp abre com o número do pedido. Envie a mensagem e anexe o print no 📎.</li></ol></div>`;
   else h+=`<p style="margin-top:14px">Total: <b style="color:var(--ink);font-size:18px">${brl(p.total)}</b> · ${esc(p.pagto)}</p>`;
   if(via==='online')h+=`<button class="btn btn-wpp" id="ok-wpp" style="margin-top:18px">💬 ${p.pagto==='PIX'?'Enviar comprovante':'Falar no WhatsApp'}</button>`;
   h+=`<button class="btn btn-sec" id="ok-novo">Fazer novo pedido</button></div>`;
   $('ck-ok').innerHTML=h;$('ck-body').scrollTop=0;
   if($('pix-copy'))$('pix-copy').onclick=copiarPix;
-  if($('ok-wpp'))$('ok-wpp').onclick=()=>abrirWhatsApp(p);
+  /* pedido já está gravado no sistema: no WhatsApp vai só o aviso curto, não o pedido de novo */
+  if($('ok-wpp'))$('ok-wpp').onclick=()=>p.pagto==='PIX'?enviarComprovante(p):abrirWhatsApp(p);
   $('ok-novo').onclick=()=>fechar('ov-ck');
 }
 function copiarPix(){
-  const ok=()=>toast('✓ Chave PIX copiada');
-  if(navigator.clipboard)navigator.clipboard.writeText(LOJA.pix).then(ok,()=>prompt('Copie a chave PIX:',LOJA.pix));
-  else prompt('Copie a chave PIX:',LOJA.pix);
+  const k=C.chavePix(LOJA),ok=()=>toast('✓ Chave PIX copiada');
+  if(navigator.clipboard)navigator.clipboard.writeText(k).then(ok,()=>prompt('Copie a chave PIX:',k));
+  else prompt('Copie a chave PIX:',k);
+}
+function abrirWpp(L){window.open(`https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(L.join('\n'))}`,'_blank','noopener');}
+function enviarComprovante(p){
+  abrirWpp([`*Comprovante PIX · Pedido #${p.num}*`,`${p.nome} · *${brl(p.total)}*`,'','Segue o print do comprovante 👇']);
 }
 function abrirWhatsApp(p){
   const L=[];
@@ -840,8 +850,8 @@ function abrirWhatsApp(p){
   else L.push('🏠 *Retirada no balcão*');
   L.push(`*Total: ${brl(p.total)}* · ${p.pagto}`);
   if(p.obs)L.push(`📝 ${p.obs}`);
-  if(p.pagto==='PIX')L.push('',`PIX (${LOJA.pixTipo}): ${LOJA.pix}`,'Comprovante segue nesta conversa.');
-  window.open(`https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(L.join('\n'))}`,'_blank','noopener');
+  if(p.pagto==='PIX')L.push('',`PIX (${LOJA.pixTipo}): ${LOJA.pix}`,'Depois de pagar, vou mandar o print do comprovante aqui.');
+  abrirWpp(L);
 }
 function novoPedido(){
   enviado=null;cart=[];entrega='';bairro='';freteVal=0;quando='agora';dia='';hora='';pagto='';

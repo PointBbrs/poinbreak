@@ -153,7 +153,7 @@ const CATEGORIAS=[
 const HORARIO={abre:'18:00',fecha:'23:30',intervaloMin:30,antecedenciaMin:30,diasAFrente:6};
 
 const LOJA={nome:'Point Break',whatsapp:'5551998475100',whatsappTexto:'(51) 99847-5100',
-  instagram:'@pointbreaklanches',pix:'40.289.508.0001-76',pixTipo:'CNPJ',
+  instagram:'@pointbreaklanches',pix:'40.289.508/0001-76',pixTipo:'CNPJ',
   site:'pointbbrs.github.io/poinbreak/pointbreak-cliente.html'};
 
 /* Dados da loja: os de verdade ficam no Firebase em /cardapio/loja (Painel Admin > Início >
@@ -166,15 +166,27 @@ function formatarFone(v){
   if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
   return '';
 }
+/* CNPJ/CPF sempre na máscara certa (00.000.000/0000-00), mesmo se gravado com ponto no lugar da barra */
+function formatarPix(v,tipo){
+  const d=soDigitos(v);
+  if(tipo==='CNPJ'&&d.length===14)return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5');
+  if(tipo==='CPF'&&d.length===11)return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');
+  return v;
+}
+/* o que vai para a área de transferência: CNPJ/CPF só com números (todo banco aceita) */
+function chavePix(l){
+  return ['CNPJ','CPF'].includes(l.pixTipo)?soDigitos(l.pix):l.pix;
+}
 function normalizarLoja(raw){
   const r=raw&&typeof raw==='object'?raw:{};
   const fone=formatarFone(r.whatsappTexto||r.whatsapp);
   const insta=texto(r.instagram,40).replace(/^@*/,'').replace(/\s+/g,'');
-  const pix=texto(r.pix,80);
+  const tipo=PIX_TIPOS.includes(r.pixTipo)?r.pixTipo:'Aleatória';
+  const pix=formatarPix(texto(r.pix,80),tipo);
   const o={};
   if(fone){o.whatsappTexto=fone;o.whatsapp='55'+soDigitos(fone);}
   if(insta)o.instagram='@'+insta;
-  if(pix){o.pix=pix;o.pixTipo=PIX_TIPOS.includes(r.pixTipo)?r.pixTipo:'Aleatória';}
+  if(pix){o.pix=pix;o.pixTipo=tipo;}
   return o;
 }
 const LOJA_PADRAO={...LOJA};
@@ -304,6 +316,6 @@ function fotoItem(db,item){
 }
 
 window.PB_CARDAPIO=Object.freeze({CATEGORIAS,ACOMP_GRATIS,ACOMP_PAGOS,FRETE_TABLE,BAIRROS,HORARIO,LOJA,
-  PADRAO,normalizarItem,montar,ouvir,normalizarLoja,ouvirLoja,formatarFone,PIX_TIPOS,normalizarFrete,ouvirFrete,bairrosDe,foto,fotoItem,esquecerFoto,
+  PADRAO,normalizarItem,montar,ouvir,normalizarLoja,ouvirLoja,formatarFone,formatarPix,chavePix,PIX_TIPOS,normalizarFrete,ouvirFrete,bairrosDe,foto,fotoItem,esquecerFoto,
   categoria:id=>CATEGORIAS.find(c=>c.id===id)||null});
 })();
