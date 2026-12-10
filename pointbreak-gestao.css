@@ -100,3 +100,11 @@ textarea.gx-inp{min-height:70px;resize:vertical}
 .gx-faixa-h .gx-f{flex:1;margin:0}
 .gx-faixa .gx-f + .gx-f,.gx-faixa > .gx-f{margin-top:10px}
 .ad-act.ad-act-pri{border-color:var(--gx-teal,#205653);background:#e0eeea;color:#205653;font-weight:800}
+.gx-fundos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.gx-fundos button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px 9px;border:2px solid var(--gx-line2);border-radius:14px;background:#fff;font-weight:800;font-size:13px;color:var(--gx-ink);cursor:pointer;line-height:1.15}
+.gx-fundos button small{font-weight:600;font-size:11px;color:var(--gx-muted)}
+.gx-fundos button i{position:relative;display:block;width:100%;aspect-ratio:9/12;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.gx-fundos button i b{position:absolute;left:12%;right:12%;height:12%;border-radius:4px}
+.gx-fundos button i b:first-child{top:12%}
+.gx-fundos button i b:last-child{bottom:14%;left:28%;right:28%}
+.gx-fundos button[aria-pressed="true"]{border-color:var(--gx-orange);box-shadow:0 0 0 3px rgba(229,86,26,.18)}

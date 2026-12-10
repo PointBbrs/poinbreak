@@ -355,6 +355,23 @@ PointBreakFirebase.quandoAdmin(() => {
   const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', tamFoto: 'grande', mostrarDesc: true, linhas: [{ id: '', preco: '', foto: null, desc: '' }],
     tipo: 'item', combo: { ids: ['', ''], preco: '', desc: '' } };
   const TIT_PADRAO = { item: 'PROMOÇÃO DO DIA', combo: 'COMBO DO DIA' };
+  /* Fundos da arte. Cada um traz as cores de texto, preço e destaques que combinam com ele. */
+  const TEMAS = {
+    noite:  { nome: 'Noite', base: '#111316', g1: '#e5561a66', g2: '#23a99f55', risca: '#ffffff', txt: '#ffffff', sub: '#c9c3ba', risc: '#a59e93', preco: '#ffbe1a', dest: '#e5561a', destTxt: '#ffffff', data: '#5fd0c6', cham: '#23a99f', chamTxt: '#ffffff', linha: '#ffffff10', selo: '#ffbe1a', seloTxt: '#111316' },
+    fogo:   { nome: 'Fogo', base: '#d9480f', g1: '#ffbe1a99', g2: '#7a1a0699', risca: '#ffffff', txt: '#ffffff', sub: '#ffe6d6', risc: '#ffd0b8', preco: '#ffe14d', dest: '#1a1310', destTxt: '#ffffff', data: '#fff3c4', cham: '#ffffff', chamTxt: '#c2410c', linha: '#00000020', selo: '#ffe14d', seloTxt: '#1a1310' },
+    mar:    { nome: 'Verde-água', base: '#0d3634', g1: '#23a99f99', g2: '#e5561a44', risca: '#ffffff', txt: '#ffffff', sub: '#cfe6e2', risc: '#9cc5bf', preco: '#ffbe1a', dest: '#e5561a', destTxt: '#ffffff', data: '#8ee3da', cham: '#ffbe1a', chamTxt: '#111316', linha: '#ffffff12', selo: '#ffbe1a', seloTxt: '#111316' },
+    creme:  { nome: 'Claro', base: '#f6efe4', g1: '#e5561a40', g2: '#23a99f40', risca: '#000000', txt: '#1d1b18', sub: '#5d554b', risc: '#8d8478', preco: '#d9480f', dest: '#e5561a', destTxt: '#ffffff', data: '#1f7a73', cham: '#205653', chamTxt: '#ffffff', linha: '#0000000c', selo: '#ffbe1a', seloTxt: '#111316' },
+    brasa:  { nome: 'Brasa', base: '#5c0d0d', g1: '#e5561a99', g2: '#000000aa', risca: '#ffffff', txt: '#ffffff', sub: '#f3d3cf', risc: '#e0a9a3', preco: '#ffd23f', dest: '#ffd23f', destTxt: '#3a0808', data: '#ffd9a8', cham: '#ffffff', chamTxt: '#7a1111', linha: '#ffffff12', selo: '#ffd23f', seloTxt: '#3a0808' },
+    acai:   { nome: 'Açaí', base: '#24103a', g1: '#9b5de5aa', g2: '#e5561a44', risca: '#ffffff', txt: '#ffffff', sub: '#e2d4f3', risc: '#b9a6d1', preco: '#ffbe1a', dest: '#e5561a', destTxt: '#ffffff', data: '#d3b6ff', cham: '#9b5de5', chamTxt: '#ffffff', linha: '#ffffff10', selo: '#ffbe1a', seloTxt: '#111316' },
+  };
+  const ORDEM_TEMAS = ['noite', 'fogo', 'mar', 'creme', 'brasa', 'acai'];
+  st.fundo = localStorage.getItem('pb_promo_fundo') || 'auto';
+  if (st.fundo !== 'auto' && !TEMAS[st.fundo]) st.fundo = 'auto';
+  /* Automático: um fundo para cada dia da semana, no horário de Brasília. */
+  const SEMANA = ['noite', 'fogo', 'mar', 'creme', 'acai', 'brasa', 'fogo']; // domingo a sábado
+  const temaDoDia = () => SEMANA[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))] || 'noite';
+  const temaAtual = () => TEMAS[st.fundo === 'auto' ? temaDoDia() : st.fundo];
+  let T = temaAtual();
   const TAM_FOTO = { normal: 'Normal', grande: 'Grande', max: 'Máxima' };
   const descAuto = it => { if (!it) return ''; const t = it.ingr.length ? it.ingr.join(', ') : (it.desc || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
   pr.innerHTML = `<div class="gx-wrap">
@@ -371,7 +388,12 @@ PointBreakFirebase.quandoAdmin(() => {
         <h4 style="margin-top:18px">3. Foto e descrição</h4>
         <div class="gx-f"><span>Tamanho da foto</span><div class="gx-seg" id="gp-tam">${Object.entries(TAM_FOTO).map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === st.tamFoto}">${n}</button>`).join('')}</div></div>
         <label class="gx-chk"><input type="checkbox" id="gp-desc" ${st.mostrarDesc ? 'checked' : ''}> Mostrar o que vai no lanche (letra pequena)</label>
-        <h4 style="margin-top:18px">4. Formato</h4>
+        <h4 style="margin-top:18px">4. Fundo</h4>
+        <div class="gx-fundos" id="gp-fundo">
+          <button data-fundo="auto" aria-pressed="${st.fundo === 'auto'}"><i style="background:conic-gradient(${ORDEM_TEMAS.map(k => TEMAS[k].base).join(',')})"></i>Automático<small>hoje: ${TEMAS[temaDoDia()].nome}</small></button>
+          ${ORDEM_TEMAS.map(k => `<button data-fundo="${k}" aria-pressed="${st.fundo === k}"><i style="background:radial-gradient(circle at 80% 20%,${TEMAS[k].g1},transparent 70%),${TEMAS[k].base}"><b style="background:${TEMAS[k].dest}"></b><b style="background:${TEMAS[k].preco}"></b></i>${TEMAS[k].nome}</button>`).join('')}
+        </div>
+        <h4 style="margin-top:18px">5. Formato</h4>
         <div class="gx-seg" id="gp-fmt">${Object.entries(FORMATOS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === st.formato}">${f.nome}<small>${f.sub}</small></button>`).join('')}</div>
       </div>
       <div class="gx-preview"><canvas id="gp-cv" width="1080" height="1920" aria-label="Prévia da imagem da promoção"></canvas>
@@ -470,6 +492,11 @@ PointBreakFirebase.quandoAdmin(() => {
   $p('gp-cham').addEventListener('input', e => { st.chamada = e.target.value; gerarDepois(); });
   $p('gp-tam').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; st.tamFoto = b.dataset.t; $p('gp-tam').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
   $p('gp-desc').addEventListener('change', e => { st.mostrarDesc = e.target.checked; desenharLinhas(); gerar(); });
+  $p('gp-fundo').addEventListener('click', e => {
+    const b = e.target.closest('[data-fundo]'); if (!b) return;
+    st.fundo = b.dataset.fundo; try { localStorage.setItem('pb_promo_fundo', st.fundo); } catch (err) { /* sem espaço */ }
+    $p('gp-fundo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar();
+  });
   $p('gp-fmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.formato = b.dataset.f; $p('gp-fmt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
 
   /* ── desenho da arte ── */
@@ -487,12 +514,12 @@ PointBreakFirebase.quandoAdmin(() => {
     return out;
   }
   function fundo(g, W, H) {
-    g.fillStyle = '#111316'; g.fillRect(0, 0, W, H);
+    g.fillStyle = T.base; g.fillRect(0, 0, W, H);
     let r = g.createRadialGradient(W * 0.85, H * 0.18, 0, W * 0.85, H * 0.18, W * 0.9);
-    r.addColorStop(0, '#e5561a66'); r.addColorStop(1, '#e5561a00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    r.addColorStop(0, T.g1); r.addColorStop(1, T.g1.slice(0, 7) + '00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
     r = g.createRadialGradient(W * 0.05, H * 0.95, 0, W * 0.05, H * 0.95, W * 0.8);
-    r.addColorStop(0, '#23a99f55'); r.addColorStop(1, '#23a99f00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
-    g.save(); g.globalAlpha = 0.05; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    r.addColorStop(0, T.g2); r.addColorStop(1, T.g2.slice(0, 7) + '00'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = 0.05; g.strokeStyle = T.risca; g.lineWidth = 2;
     for (let x = -H; x < W; x += 46) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }
     g.restore();
   }
@@ -506,7 +533,7 @@ PointBreakFirebase.quandoAdmin(() => {
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji(cat), x + w / 2, y + h / 2 + h * 0.03);
     }
     g.restore();
-    g.save(); rr(g, x, y, w, h, raio); g.lineWidth = Math.max(6, w * 0.012); g.strokeStyle = '#e5561a'; g.stroke(); g.restore();
+    g.save(); rr(g, x, y, w, h, raio); g.lineWidth = Math.max(6, w * 0.012); g.strokeStyle = T.dest; g.stroke(); g.restore();
   }
   function preco(g, v, x, y, px, cor, alinhar = 'left') {
     const [i, c] = (Number(v) || 0).toFixed(2).split('.');
@@ -519,9 +546,9 @@ PointBreakFirebase.quandoAdmin(() => {
     return wR + wI + wC;
   }
   function riscado(g, txt, x, y, px, alinhar) {
-    g.font = F(700, px); g.fillStyle = '#a59e93'; g.textAlign = alinhar; g.textBaseline = 'alphabetic'; g.fillText(txt, x, y);
+    g.font = F(700, px); g.fillStyle = T.risc; g.textAlign = alinhar; g.textBaseline = 'alphabetic'; g.fillText(txt, x, y);
     const w = g.measureText(txt).width, x0 = alinhar === 'center' ? x - w / 2 : alinhar === 'right' ? x - w : x;
-    g.strokeStyle = '#e5561a'; g.lineWidth = px * 0.1; g.beginPath(); g.moveTo(x0 - 4, y - px * 0.32); g.lineTo(x0 + w + 4, y - px * 0.32); g.stroke();
+    g.strokeStyle = T.dest; g.lineWidth = px * 0.1; g.beginPath(); g.moveTo(x0 - 4, y - px * 0.32); g.lineTo(x0 + w + 4, y - px * 0.32); g.stroke();
   }
   function dataHoje() {
     const d = new Date();
@@ -535,6 +562,7 @@ PointBreakFirebase.quandoAdmin(() => {
     if (!CAT) return;
     const vez = ++gerando;
     const fm = FORMATOS[st.formato], W = fm.w, H = fm.h, M = 64;
+    T = temaAtual();
     const combo = st.tipo === 'combo';
     const linhas = combo ? comboItens().map(item => ({ item, foto: null })) : st.linhas.map(l => ({ ...l, item: CAT.item(l.id) })).filter(l => l.item);
     const fotos = await Promise.all(linhas.map(l => l.foto ? carregar(l.foto) : C.fotoItem(DB, l.item).then(carregar)));
@@ -552,13 +580,13 @@ PointBreakFirebase.quandoAdmin(() => {
     const tpx = caber(g, titulo, 900, st.formato === 'quad' ? 66 : 78, tw - 44, true);
     g.font = F(900, tpx, true); const tW = Math.min(tw, g.measureText(titulo).width + 44);
     const ty = M + L / 2 - tpx * 0.55;
-    g.fillStyle = '#e5561a'; rr(g, tx, ty - tpx * 0.62, tW, tpx * 1.3, 16); g.fill();
-    g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(titulo, tx + 22, ty + 2);
-    g.font = F(800, 34); g.fillStyle = '#5fd0c6'; g.textBaseline = 'alphabetic'; g.fillText(dataHoje(), tx + 4, ty + tpx * 0.68 + 44);
+    g.fillStyle = T.dest; rr(g, tx, ty - tpx * 0.62, tW, tpx * 1.3, 16); g.fill();
+    g.fillStyle = T.destTxt; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(titulo, tx + 22, ty + 2);
+    g.font = F(800, 34); g.fillStyle = T.data; g.textBaseline = 'alphabetic'; g.fillText(dataHoje(), tx + 4, ty + tpx * 0.68 + 44);
 
     const rodH = 132, topo = M + L + 44, base = H - rodH - 36;
     if (!linhas.length) {
-      g.font = F(800, 44); g.fillStyle = '#a59e93'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = F(800, 44); g.fillStyle = T.risc; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('Escolha um item ao lado', W / 2, (topo + base) / 2);
     } else if (combo) {
       desenharCombo_(g, linhas, fotos, W, H, M, topo, base);
@@ -581,58 +609,58 @@ PointBreakFirebase.quandoAdmin(() => {
       if (raio) quadroFoto(g, fotos[0], it.cat, fx, fTopo, fw, fh, raio);
       else {
         quadroFoto(g, fotos[0], it.cat, fx - 20, fTopo, fw + 40, fh, 1);
-        const sombra = g.createLinearGradient(0, fTopo + fh - 120, 0, fTopo + fh); sombra.addColorStop(0, '#11131600'); sombra.addColorStop(1, '#111316cc');
+        const sombra = g.createLinearGradient(0, fTopo + fh - 120, 0, fTopo + fh); sombra.addColorStop(0, T.base + '00'); sombra.addColorStop(1, T.base + 'cc');
         g.fillStyle = sombra; g.fillRect(0, fTopo + fh - 120, W, 120);
-        g.fillStyle = '#e5561a'; g.fillRect(0, fTopo + fh - 8, W, 8);
+        g.fillStyle = T.dest; g.fillRect(0, fTopo + fh - 8, W, 8);
       }
       let y = fTopo + fh + 28;
       if (st.chamada) {
         g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
-        g.fillStyle = '#23a99f'; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
-        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
+        g.fillStyle = T.cham; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
+        g.fillStyle = T.chamTxt; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
         y += 64;
       }
-      g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.font = F(900, npx, true); g.fillStyle = T.txt; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       y += npx * 0.95; g.fillText(nome, W / 2, y);
-      if (dLin.length) { g.font = F(600, dpx); g.fillStyle = '#c9c3ba'; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
+      if (dLin.length) { g.font = F(600, dpx); g.fillStyle = T.sub; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
       if (temDe) { y += 60; riscado(g, 'DE ' + brl(it.preco), W / 2, y, 40, 'center'); }
       const yPreco = Math.min(base, y + (temDe ? 10 : 20) + ppx * 0.95);
-      preco(g, promo, W / 2, yPreco, ppx, '#ffbe1a', 'center');
+      preco(g, promo, W / 2, yPreco,  ppx, T.preco, 'center');
     } else {
       // vários itens: uma faixa por item
       if (st.chamada) {
         g.font = F(900, 34, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 44;
-        g.fillStyle = '#23a99f'; rr(g, M, topo - 8, cw, 58, 29); g.fill();
-        g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), M + 22, topo + 22);
+        g.fillStyle = T.cham; rr(g, M, topo - 8, cw, 58, 29); g.fill();
+        g.fillStyle = T.chamTxt; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), M + 22, topo + 22);
       }
       const y0 = topo + (st.chamada ? 74 : 0), gap = 22, n = linhas.length;
       const rmax = (st.formato === 'story' ? 330 : 260) * (st.tamFoto === 'max' ? 1.6 : st.tamFoto === 'grande' ? 1.3 : 1);
       const rh = Math.min(rmax, (base - y0 - gap * (n - 1)) / n);
       linhas.forEach((l, k) => {
         const it = l.item, y = y0 + k * (rh + gap), pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
-        g.fillStyle = '#ffffff10'; rr(g, M, y, W - M * 2, rh, 28); g.fill();
+        g.fillStyle = T.linha; rr(g, M, y, W - M * 2, rh, 28); g.fill();
         const fs = rh - 28, fwl = st.tamFoto === 'max' ? (W - M * 2) * 0.52 : st.tamFoto === 'grande' ? Math.max(fs, (W - M * 2) * 0.42) : fs;
         quadroFoto(g, fotos[k], it.cat, M + 14, y + 14, fwl, fs, 22);
         const x = M + 14 + fwl + 30, larg = W - M - 30 - x;
         const npx = caber(g, it.nome.toUpperCase(), 900, Math.min(64, rh * 0.24), larg, true);
-        g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        g.font = F(900, npx, true); g.fillStyle = T.txt; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         g.fillText(it.nome.toUpperCase(), x, y + 24 + npx);
         const ppx = Math.min(110, rh * 0.38);
         let yt = y + 24 + npx;
         const dTxt = st.mostrarDesc ? (String(l.desc || '').trim() || descAuto(it)) : '';
         const espaco = rh - 24 - npx - Math.min(110, rh * 0.38) - 26 - (temDe ? Math.min(34, rh * 0.12) + 14 : 0);
         if (dTxt && espaco >= 34) {
-          const dpx = Math.round(Math.min(28, rh * 0.09)); g.font = F(600, dpx); g.fillStyle = '#c9c3ba';
+          const dpx = Math.round(Math.min(28, rh * 0.09)); g.font = F(600, dpx); g.fillStyle = T.sub;
           quebrar(g, dTxt, larg, Math.max(1, Math.min(3, Math.floor(espaco / (dpx + 8))))).forEach(t => { yt += dpx + 8; g.fillText(t, x, yt); });
         }
         if (temDe) riscado(g, 'DE ' + brl(it.preco), x, yt + Math.min(34, rh * 0.12) + 10, Math.min(34, rh * 0.12), 'left');
-        preco(g, promo, x, y + rh - 26, ppx, '#ffbe1a', 'left');
+        preco(g, promo, x, y + rh - 26,  ppx, T.preco, 'left');
       });
     }
 
     // rodapé
-    g.fillStyle = '#e5561a'; g.fillRect(0, H - rodH, W, rodH);
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = T.dest; g.fillRect(0, H - rodH, W, rodH);
+    g.fillStyle = T.destTxt; g.textAlign = 'center'; g.textBaseline = 'middle';
     const r1 = 'PEÇA PELO WHATSAPP ' + C.LOJA.whatsappTexto;
     g.font = F(900, caber(g, r1, 900, 44, W - M * 2, true), true); g.fillText(r1, W / 2, H - rodH + 50);
     g.font = F(700, 30); g.fillText(C.LOJA.instagram + '  ·  Retirada ou delivery', W / 2, H - rodH + 98);
@@ -668,28 +696,28 @@ PointBreakFirebase.quandoAdmin(() => {
       quadroFoto(g, fotos[k], l.item.cat, fx, fy, ws[k], hs[k], 36);
       if (k < n - 1) {
         const cx = fx + ws[k] + gap / 2, cy = fy0 + hMax / 2, r = 46;
-        g.fillStyle = '#e5561a'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-        g.lineWidth = 8; g.strokeStyle = '#111316'; g.stroke();
-        g.fillStyle = '#fff'; g.font = F(900, 70); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+', cx, cy + 4);
+        g.fillStyle = T.dest; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 8; g.strokeStyle = T.base; g.stroke();
+        g.fillStyle = T.destTxt; g.font = F(900, 70); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+', cx, cy + 4);
       }
       fx += ws[k] + gap;
     });
     // selo "COMBO"
     g.font = F(900, 40, true); const sw = g.measureText('COMBO').width + 48;
-    g.fillStyle = '#ffbe1a'; rr(g, fx0 + 18, fy0 + 18, sw, 66, 18); g.fill();
-    g.fillStyle = '#111316'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMBO', fx0 + 18 + sw / 2, fy0 + 53);
+    g.fillStyle = T.selo; rr(g, fx0 + 18, fy0 + 18, sw, 66, 18); g.fill();
+    g.fillStyle = T.seloTxt; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMBO', fx0 + 18 + sw / 2, fy0 + 53);
     let y = fy0 + hMax + 36;
     if (st.chamada) {
       g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
-      g.fillStyle = '#23a99f'; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
+      g.fillStyle = T.cham; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
+      g.fillStyle = T.chamTxt; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
       y += 64;
     }
-    g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.font = F(900, npx, true); g.fillStyle = T.txt; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     nLin.forEach(t => { y += npx * 1.02; g.fillText(t, W / 2, y); });
-    if (dLin.length) { y += 8; g.font = F(600, dpx); g.fillStyle = '#c9c3ba'; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
+    if (dLin.length) { y += 8; g.font = F(600, dpx); g.fillStyle = T.sub; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
     if (temDe) { y += 60; riscado(g, 'DE ' + brl(soma), W / 2, y, 40, 'center'); }
-    preco(g, promo, W / 2, Math.min(base, y + (temDe ? 10 : 20) + ppx * 0.95), ppx, '#ffbe1a', 'center');
+    preco(g, promo, W / 2, Math.min(base, y + (temDe ? 10 : 20) + ppx * 0.95),  ppx, T.preco, 'center');
   }
 
   const nomeArquivo = () => (st.tipo === 'combo' ? 'combo' : 'promocao') + '-pointbreak-' + new Date().toISOString().slice(0, 10) + '.png';
