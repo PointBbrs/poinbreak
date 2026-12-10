@@ -295,15 +295,19 @@ PointBreakFirebase.quandoAdmin(() => {
   /* ───────────────────── PROMOÇÕES ───────────────────── */
   const pr = document.getElementById('gx-promocoes');
   const FORMATOS = { story: { w: 1080, h: 1920, nome: 'Status / Story', sub: '9:16' }, feed: { w: 1080, h: 1350, nome: 'Feed', sub: '4:5' }, quad: { w: 1080, h: 1080, nome: 'Quadrado', sub: '1:1' } };
-  const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', tamFoto: 'grande', mostrarDesc: true, linhas: [{ id: '', preco: '', foto: null, desc: '' }] };
+  const st = { formato: 'story', titulo: 'PROMOÇÃO DO DIA', chamada: 'Só hoje!', tamFoto: 'grande', mostrarDesc: true, linhas: [{ id: '', preco: '', foto: null, desc: '' }],
+    tipo: 'item', combo: { ids: ['', ''], preco: '', desc: '' } };
+  const TIT_PADRAO = { item: 'PROMOÇÃO DO DIA', combo: 'COMBO DO DIA' };
   const TAM_FOTO = { normal: 'Normal', grande: 'Grande', max: 'Máxima' };
   const descAuto = it => { if (!it) return ''; const t = it.ingr.length ? it.ingr.join(', ') : (it.desc || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
   pr.innerHTML = `<div class="gx-wrap">
     <div class="gx-h"><h2>Promoções do dia</h2><p>Escolha o item, digite o preço da promoção e baixe a imagem pronta para o WhatsApp ou o Instagram.</p></div>
     <div class="gx-promo">
       <div class="gx-panel">
-        <h4>1. Item e preço</h4><div id="gp-linhas"></div>
+        <div class="gx-seg" id="gp-tipo" style="margin-bottom:14px"><button data-tipo="item" aria-pressed="true">Item com preço<small>1 a 4 itens</small></button><button data-tipo="combo" aria-pressed="false">Combo<small>lanche + bebida = 1 preço</small></button></div>
+        <h4 id="gp-h1">1. Item e preço</h4><div id="gp-linhas"></div>
         <button class="gx-btn sec wide" id="gp-mais" style="margin-top:10px">＋ Outro item na mesma imagem</button>
+        <div id="gp-combo" hidden></div>
         <h4 style="margin-top:18px">2. Textos</h4>
         <label class="gx-f"><span>Título</span><input class="gx-inp" id="gp-tit" maxlength="28" value="${esc(st.titulo)}"></label>
         <label class="gx-f"><span>Chamada (opcional)</span><input class="gx-inp" id="gp-cham" maxlength="40" value="${esc(st.chamada)}" placeholder="Ex.: Só hoje! · Até as 22h"></label>
@@ -325,8 +329,25 @@ PointBreakFirebase.quandoAdmin(() => {
       return its.length ? `<optgroup label="${c.emoji} ${esc(c.nome)}">${its.map(i => `<option value="${esc(i.id)}"${i.id === sel ? ' selected' : ''}>${esc(i.nome)} · ${brl(i.preco)}</option>`).join('')}</optgroup>` : '';
     }).join('');
   }
+  const comboItens = () => st.combo.ids.map(id => CAT.item(id)).filter(Boolean);
+  const comboSoma = () => Math.round(comboItens().reduce((s, i) => s + i.preco, 0) * 100) / 100;
+  function desenharCombo() {
+    const cb = st.combo, soma = comboSoma(), pp = num(cb.preco);
+    const rot = ['Lanche', 'Bebida', 'Mais um (opcional)'];
+    $p('gp-combo').innerHTML = cb.ids.map((id, k) => `<div class="gx-pitem" data-ck="${k}">
+        <div class="gx-pitem-h"><span>${rot[k] || 'Item ' + (k + 1)}</span>${k >= 2 ? `<button data-crm="${k}">Remover</button>` : ''}</div>
+        <label class="gx-f" style="margin-top:6px"><select class="gx-inp" data-cid="${k}">${opcoesItens(id)}</select></label></div>`).join('') +
+      (cb.ids.length < 3 ? '<button class="gx-btn sec wide" id="gp-cmais" style="margin:0 0 12px">＋ Mais um item no combo (ex.: fritas)</button>' : '') +
+      `<label class="gx-f"><span>Preço do combo</span><input class="gx-inp" id="gp-cpreco" inputmode="decimal" value="${esc(cb.preco)}" placeholder="${soma ? String(soma).replace('.', ',') : '0,00'}"></label>
+      <small style="display:block;color:var(--gx-muted);font-size:12.5px;margin-top:6px">${soma ? 'Separados custam ' + brl(soma) + '. ' + (Number.isFinite(pp) && pp > 0 && pp < soma ? 'Aparece “de ' + brl(soma) + ' por ' + brl(pp) + '” (economia de ' + brl(soma - pp) + ').' : 'Digite um preço menor que a soma para aparecer a economia.') : 'Escolha o lanche e a bebida.'}</small>
+      <label class="gx-f" style="margin-top:8px"${st.mostrarDesc ? '' : ' hidden'}><span>O que vai no lanche</span><textarea class="gx-inp" id="gp-cdesc" rows="2" maxlength="120" placeholder="${esc(descAuto(comboItens()[0]) || 'Ex.: pão, hambúrguer, cheddar')}">${esc(cb.desc)}</textarea></label>`;
+  }
   function desenharLinhas() {
     if (!CAT) return;
+    const combo = st.tipo === 'combo';
+    $p('gp-linhas').hidden = combo; $p('gp-combo').hidden = !combo;
+    $p('gp-h1').textContent = combo ? '1. Itens do combo e preço' : '1. Item e preço';
+    if (combo) { $p('gp-mais').hidden = true; desenharCombo(); return; }
     if (!st.iniciado && CAT.destaques.length) { st.iniciado = true; if (!st.linhas[0].id) st.linhas[0].id = CAT.destaques[0].id; }
     $p('gp-linhas').innerHTML = st.linhas.map((l, k) => {
       const it = CAT.item(l.id);
@@ -362,6 +383,32 @@ PointBreakFirebase.quandoAdmin(() => {
     const lf = e.target.closest('[data-limpafoto]'); if (lf) { e.preventDefault(); st.linhas[+lf.dataset.limpafoto].foto = null; desenharLinhas(); gerar(); }
   });
   $p('gp-mais').onclick = () => { st.linhas.push({ id: '', preco: '', foto: null, desc: '' }); desenharLinhas(); };
+  $p('gp-tipo').addEventListener('click', e => {
+    const b = e.target.closest('[data-tipo]'); if (!b || b.dataset.tipo === st.tipo) return;
+    if (st.titulo.trim().toUpperCase() === TIT_PADRAO[st.tipo]) { st.titulo = TIT_PADRAO[b.dataset.tipo]; $p('gp-tit').value = st.titulo; }
+    st.tipo = b.dataset.tipo;
+    if (st.tipo === 'combo' && !st.combo.ids[0]) {
+      const lanche = CAT.ativos.find(i => i.destaque && i.cat !== 'bebidas') || CAT.ativos.find(i => i.cat !== 'bebidas');
+      const bebs = CAT.ativos.filter(i => i.cat === 'bebidas'), refri = /coca|pepsi|guaran|fruki|refri|soda|fanta|sprite/i;
+      const beb = bebs.find(i => refri.test(i.nome) && /lata/i.test(i.nome)) || bebs.find(i => refri.test(i.nome)) || bebs[0];
+      st.combo.ids = [lanche ? lanche.id : '', beb ? beb.id : ''];
+    }
+    $p('gp-tipo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    desenharLinhas(); gerar();
+  });
+  $p('gp-combo').addEventListener('change', e => {
+    const k = e.target.dataset.cid; if (k == null) return;
+    st.combo.ids[+k] = e.target.value; st.combo.desc = ''; desenharLinhas(); gerar();
+  });
+  $p('gp-combo').addEventListener('input', e => {
+    if (e.target.id === 'gp-cpreco') { st.combo.preco = e.target.value; gerarDepois(); }
+    if (e.target.id === 'gp-cdesc') { st.combo.desc = e.target.value; gerarDepois(); }
+  });
+  $p('gp-combo').addEventListener('focusout', e => { if (e.target.id === 'gp-cpreco') desenharLinhas(); });
+  $p('gp-combo').addEventListener('click', e => {
+    if (e.target.closest('#gp-cmais')) { st.combo.ids.push(''); desenharLinhas(); return; }
+    const rm = e.target.closest('[data-crm]'); if (rm) { st.combo.ids.splice(+rm.dataset.crm, 1); desenharLinhas(); gerar(); }
+  });
   $p('gp-tit').addEventListener('input', e => { st.titulo = e.target.value; gerarDepois(); });
   $p('gp-cham').addEventListener('input', e => { st.chamada = e.target.value; gerarDepois(); });
   $p('gp-tam').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; st.tamFoto = b.dataset.t; $p('gp-tam').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); gerar(); });
@@ -431,7 +478,8 @@ PointBreakFirebase.quandoAdmin(() => {
     if (!CAT) return;
     const vez = ++gerando;
     const fm = FORMATOS[st.formato], W = fm.w, H = fm.h, M = 64;
-    const linhas = st.linhas.map(l => ({ ...l, item: CAT.item(l.id) })).filter(l => l.item);
+    const combo = st.tipo === 'combo';
+    const linhas = combo ? comboItens().map(item => ({ item, foto: null })) : st.linhas.map(l => ({ ...l, item: CAT.item(l.id) })).filter(l => l.item);
     const fotos = await Promise.all(linhas.map(l => l.foto ? carregar(l.foto) : C.fotoItem(DB, l.item).then(carregar)));
     const [logo] = await Promise.all([logoP, fontesP]);
     if (vez !== gerando) return;
@@ -455,6 +503,8 @@ PointBreakFirebase.quandoAdmin(() => {
     if (!linhas.length) {
       g.font = F(800, 44); g.fillStyle = '#a59e93'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('Escolha um item ao lado', W / 2, (topo + base) / 2);
+    } else if (combo) {
+      desenharCombo_(g, linhas, fotos, W, H, M, topo, base);
     } else if (linhas.length === 1) {
       const l = linhas[0], it = l.item, pp = num(l.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : it.preco, temDe = promo < it.preco;
       const quad = st.formato === 'quad', tam = st.tamFoto;
@@ -531,7 +581,58 @@ PointBreakFirebase.quandoAdmin(() => {
     g.font = F(700, 30); g.fillText(C.LOJA.instagram + '  ·  Retirada ou delivery', W / 2, H - rodH + 98);
   }
 
-  const nomeArquivo = () => 'promocao-pointbreak-' + new Date().toISOString().slice(0, 10) + '.png';
+  /* Combo: fotos lado a lado com "+" entre elas, nomes, "de soma" riscado e o preço do combo. */
+  function desenharCombo_(g, linhas, fotos, W, H, M, topo, base) {
+    const quad = st.formato === 'quad', n = linhas.length, tam = st.tamFoto;
+    const soma = comboSoma(), pp = num(st.combo.preco), promo = Number.isFinite(pp) && pp > 0 ? pp : soma, temDe = promo < soma;
+    const nomes = linhas.map(l => l.item.nome.toUpperCase());
+    const npx0 = quad ? 60 : 74;
+    let npx = npx0, nLin;
+    do { g.font = F(900, npx, true); nLin = quebrar(g, nomes.join(' + '), W - M * 2, 9); if (nLin.length <= 2) break; npx -= 6; } while (npx > 40);
+    if (nLin.length > 3) { g.font = F(900, npx, true); nLin = quebrar(g, nomes.join(' + '), W - M * 2, 3); }
+    const dpx = quad ? 26 : 30, lanche = linhas.find(l => l.item.cat !== 'bebidas') || linhas[0];
+    const descTxt = st.mostrarDesc ? (String(st.combo.desc || '').trim() || descAuto(lanche.item)) : '';
+    g.font = F(600, dpx); const dLin = descTxt ? quebrar(g, descTxt, W - M * 2 - 40, quad ? 1 : 2) : [];
+    const ppx = quad ? 150 : 190;
+    const txtH = 36 + (st.chamada ? 64 : 0) + nLin.length * npx * 1.02 + (dLin.length ? 8 : 0) + dLin.length * (dpx + 10) + (temDe ? 70 : 20) + ppx * 0.95;
+    const area = Math.max(220, base - topo - 28 - txtH);
+    // fotos: a primeira (lanche) maior; "+" laranja entre elas
+    const gap = 70, larg = (tam === 'normal' ? W - M * 2 - 120 : W - M * 2);
+    const pesos = linhas.map((l, k) => k === 0 ? 1.35 : 1), tot = pesos.reduce((a, b) => a + b, 0);
+    const unid = (larg - gap * (n - 1)) / tot;
+    let fx = (W - larg) / 2;
+    const ws = pesos.map(p => p * unid), hs = ws.map(w => Math.min(area, w * (st.formato === 'story' ? 1.6 : 1.05)));
+    const hMax = Math.max(...hs), fy0 = topo + Math.max(0, (base - topo - hMax - txtH) / 2);
+    linhas.forEach((l, k) => {
+      const fy = fy0 + (hMax - hs[k]) / 2;
+      quadroFoto(g, fotos[k], l.item.cat, fx, fy, ws[k], hs[k], 36);
+      if (k < n - 1) {
+        const cx = fx + ws[k] + gap / 2, cy = fy0 + hMax / 2, r = 46;
+        g.fillStyle = '#e5561a'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 8; g.strokeStyle = '#111316'; g.stroke();
+        g.fillStyle = '#fff'; g.font = F(900, 70); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+', cx, cy + 4);
+      }
+      fx += ws[k] + gap;
+    });
+    // selo "COMBO"
+    g.font = F(900, 40, true); const sw = g.measureText('COMBO').width + 48;
+    g.fillStyle = '#ffbe1a'; rr(g, M + 18, fy0 + 18, sw, 66, 18); g.fill();
+    g.fillStyle = '#111316'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMBO', M + 18 + sw / 2, fy0 + 53);
+    let y = fy0 + hMax + 36;
+    if (st.chamada) {
+      g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
+      g.fillStyle = '#23a99f'; rr(g, (W - cw) / 2, y - 26, cw, 62, 31); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.chamada.toUpperCase(), W / 2, y + 6);
+      y += 64;
+    }
+    g.font = F(900, npx, true); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    nLin.forEach(t => { y += npx * 1.02; g.fillText(t, W / 2, y); });
+    if (dLin.length) { y += 8; g.font = F(600, dpx); g.fillStyle = '#c9c3ba'; dLin.forEach(t => { y += dpx + 10; g.fillText(t, W / 2, y); }); }
+    if (temDe) { y += 60; riscado(g, 'DE ' + brl(soma), W / 2, y, 40, 'center'); }
+    preco(g, promo, W / 2, Math.min(base, y + (temDe ? 10 : 20) + ppx * 0.95), ppx, '#ffbe1a', 'center');
+  }
+
+  const nomeArquivo = () => (st.tipo === 'combo' ? 'combo' : 'promocao') + '-pointbreak-' + new Date().toISOString().slice(0, 10) + '.png';
   const blob = () => new Promise(ok => $p('gp-cv').toBlob(ok, 'image/png'));
   $p('gp-baixar').onclick = async () => {
     const b = await blob(); const a = document.createElement('a');
