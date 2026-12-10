@@ -17,6 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
+<script src="./pointbreak-cardapio.js?v=20261210-1"></script>
 <script>
 const DB = PointBreakFirebase.database;
 
@@ -299,6 +300,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./pointbreak-acesso.css?v=2">
 <link rel="stylesheet" href="./pointbreak-impressao.css?v=4">
+<link rel="stylesheet" href="./pointbreak-cozinha.css?v=1">
 </head>
 <body class="pb-kitchen">
 <section id="pb-staff-login" aria-labelledby="pb-access-title">
@@ -333,27 +335,23 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
     <h1>Cozinha</h1>
     <p>Point Break · Tempo real</p>
   </div>
-  <div class="clock" id="clock">00:00:00</div><button type="button" class="pb-logout" data-pb-sign-out>Sair</button>
-</div>
-
-<div class="statusbar">
-  <div class="stat-chip active" id="chip-todos" onclick="setTab('todos')">
-    Todos <span class="badge" id="ct-todos">0</span>
-  </div>
-  <div class="stat-chip chip-orange" id="chip-aguardando" onclick="setTab('aguardando')">
-    🟠 Aguardando <span class="badge" id="ct-aguardando">0</span>
-  </div>
-  <div class="stat-chip chip-blue" id="chip-preparo" onclick="setTab('preparo')">
-    🔵 Preparo <span class="badge" id="ct-preparo">0</span>
-  </div>
-  <div class="stat-chip chip-green" id="chip-pronto" onclick="setTab('pronto')">
-    🟢 Prontos <span class="badge" id="ct-pronto">0</span>
+  <span class="kz-live" title="Recebendo pedidos em tempo real"><i></i>Ao vivo</span>
+  <div class="clock" id="clock">00:00:00</div>
+  <div class="kz-tools">
+    <button type="button" class="kz-tool" id="btn-autoprint" onclick="toggleAutoPrint()">🖨️ Auto</button>
+    <label class="kz-tool kz-paper">Bobina <select id="pb-paper"><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
+    <button type="button" class="kz-tool" onclick="abrirHist()">📊 Histórico</button>
+    <button type="button" class="pb-logout kz-tool" data-pb-sign-out>Sair</button>
   </div>
 </div>
 
-<div class="board" id="board"></div>
+<nav class="kz-tabs" aria-label="Etapas">
+  <button type="button" id="chip-aguardando" data-tab="aguardando" onclick="setTab('aguardando')">Novos <b id="ct-aguardando">0</b></button>
+  <button type="button" id="chip-preparo" data-tab="preparo" onclick="setTab('preparo')">Em preparo <b id="ct-preparo">0</b></button>
+  <button type="button" id="chip-pronto" data-tab="pronto" onclick="setTab('pronto')">Prontos <b id="ct-pronto">0</b></button>
+</nav>
 
-<button class="fab" onclick="abrirHist()">📊 Histórico</button>
+<main class="kz-board" id="board" data-tab="aguardando"></main>
 
 <!-- MODAL HISTÓRICO -->
 <div class="ov" id="ov-hist" onclick="fecharSeOv(event)">
@@ -367,10 +365,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
   </div>
 </div>
 
-<label class="pb-paper">Bobina <select id="pb-paper"><option value="58">58 mm</option><option value="80">80 mm</option></select></label><div id="print-area"></div>
+<div id="print-area"></div>
 
 <script>
-let pedidos=[],tabAtiva='todos',timers={};
+let pedidos=[],tabAtiva='aguardando',tabEscolhida=false,timers={};
 
 // ── RELÓGIO ──
 function updClock(){
@@ -379,114 +377,106 @@ function updClock(){
 }
 setInterval(updClock,1000);updClock();
 
-// ── TABS ──
+// ── ABAS (celular): uma coluna por vez ──
 function setTab(t){
-  tabAtiva=t;
-  document.querySelectorAll('.stat-chip').forEach(c=>c.classList.remove('active'));
-  document.getElementById('chip-'+t).classList.add('active');
+  tabAtiva=t;tabEscolhida=true;
   renderBoard();
 }
 
-// ── RENDER BOARD ──
+// ── QUADRO: Novos | Em preparo | Prontos ──
+const COLUNAS=[
+  {st:'aguardando',titulo:'Novos',ic:'🟠',vazio:'Nenhum pedido novo'},
+  {st:'preparo',titulo:'Em preparo',ic:'🔵',vazio:'Nada no fogo agora'},
+  {st:'pronto',titulo:'Prontos',ic:'🟢',vazio:'Nenhum pedido pronto'},
+];
+const brlK=v=>'R$ '+(Number(v)||0).toFixed(2).replace('.',',');
 function horarioAgendado(p){
  const v=Number(p.agendadoPara);
  return Number.isFinite(v)&&v>0&&v<=8640000000000000?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(v):'';
 }
+function horaAgendada(p){
+  const v=Number(p.agendadoPara);if(!(v>0))return '';
+  const f=o=>new Intl.DateTimeFormat('pt-BR',{...o,timeZone:'America/Sao_Paulo'}).format(v);
+  const hoje=f({dateStyle:'short'})===new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeZone:'America/Sao_Paulo'}).format(Date.now());
+  return (hoje?'hoje ':f({day:'2-digit',month:'2-digit'})+' ')+f({timeStyle:'short'});
+}
 function renderBoard(){
   const board=document.getElementById('board');
-  const list=tabAtiva==='todos'?pedidos:pedidos.filter(p=>p.status===tabAtiva);
-
-  // Atualizar contadores
-  document.getElementById('ct-todos').textContent=pedidos.length;
-  document.getElementById('ct-aguardando').textContent=pedidos.filter(p=>p.status==='aguardando').length;
-  document.getElementById('ct-preparo').textContent=pedidos.filter(p=>p.status==='preparo').length;
-  document.getElementById('ct-pronto').textContent=pedidos.filter(p=>p.status==='pronto').length;
-
-  if(!list.length){
-    board.innerHTML=`<div class="empty"><div class="empty-icon">✅</div><p>${tabAtiva==='todos'?'Nenhum pedido ainda':'Nenhum pedido nessa categoria'}</p></div>`;
-    return;
-  }
-
-  // Ordenar: aguardando primeiro, depois preparo, depois pronto; dentro de cada, mais antigo primeiro
-  const ordem={'aguardando':0,'preparo':1,'pronto':2};
-  const sorted=[...list].sort((a,b)=>{
-    const od=(ordem[a.status]||0)-(ordem[b.status]||0);
-    return od!==0?od:(a.timestamp||0)-(b.timestamp||0);
-  });
-
-  board.innerHTML=sorted.map(p=>renderCard(p)).join('');
-  sorted.forEach(p=>startTimer(p));
+  const cont={};COLUNAS.forEach(c=>cont[c.st]=pedidos.filter(p=>p.status===c.st));
+  COLUNAS.forEach(c=>{const el=document.getElementById('ct-'+c.st);if(el)el.textContent=cont[c.st].length;});
+  // no celular, abre na primeira etapa que tem pedido (até a pessoa escolher outra)
+  if(!tabEscolhida){const t=COLUNAS.find(c=>cont[c.st].length);tabAtiva=t?t.st:'aguardando';}
+  board.dataset.tab=tabAtiva;
+  document.querySelectorAll('.kz-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tabAtiva));
+  const ordem=(a,b)=>{
+    const ta=a.agendadoPara>0?a.agendadoPara:a.timestamp||0, tb=b.agendadoPara>0?b.agendadoPara:b.timestamp||0;
+    return ta-tb;
+  };
+  board.innerHTML=COLUNAS.map(c=>{
+    const lista=cont[c.st].slice().sort(ordem);
+    return `<section class="kz-col" data-col="${c.st}">
+      <header class="kz-col-h"><span>${c.ic} ${c.titulo}</span><b>${lista.length}</b>
+        ${c.st==='pronto'&&lista.length?'<button type="button" class="kz-mini" onclick="limparProntos()">Limpar</button>':''}</header>
+      <div class="kz-col-b">${lista.length?lista.map(renderCard).join(''):`<p class="kz-vazio">${c.vazio}</p>`}</div>
+    </section>`;
+  }).join('');
+  pedidos.forEach(p=>startTimer(p));
 }
 
 function renderCard(p){
-  const sl={'aguardando':'🟠 Aguardando','preparo':'🔵 Em Preparo','pronto':'🟢 Pronto'}[p.status]||'Aguardando';
-  const tc=p.entrega==='delivery'?'delivery':'retirada';
-  const tl=p.entrega==='delivery'?'🛵 Delivery':'🏠 Retirada';
-  const orig=p.origem==='cliente'?'📱 Cliente':'🖥️ Interno';
-
+  const ag=horaAgendada(p);
+  const tipo=p.entrega==='delivery'
+    ?`<span class="kz-chip deliv">🛵 Delivery${p.bairro?' · '+p.bairro:''}</span>`
+    :`<span class="kz-chip ret">🏠 Retirada</span>`;
   const itens=(p.itens||[]).map(it=>{
-    let mods='';
-    if(it.removed&&it.removed.length) mods+=`<span class="ci-rem">❌ ${it.removed.join(', ')}</span> `;
-    if(it.extras&&it.extras.length) mods+=`<span class="ci-add">✅ ${it.extras.map(x=>x.nome).join(', ')}</span>`;
-    if(it.acaiAcomp&&it.acaiAcomp.length) mods+=(mods?' · ':'')+`<span style="color:#a78bfa">🫐 ${it.acaiAcomp.join(', ')}</span>`;
-    if(it.sabor) mods+=(mods?' · ':'')+`Sabor: ${it.sabor}`;
-    if(it.obs) mods+=(mods?'<br>':'')+`<span class="ci-obs">📝 ${it.obs}</span>`;
-    return `<div class="ci">
-      <span class="ci-qty">${it.qty}x</span>
-      <div class="ci-body">
-        <div class="ci-nome">${it.nome}</div>
-        ${mods?`<div class="ci-mods">${mods}</div>`:''}
-      </div>
-      <span class="ci-sub">R$&nbsp;${(it.subtotal||0).toFixed(2).replace('.',',')}</span>
-    </div>`;
+    const mods=[];
+    if(it.sabor) mods.push(`<span class="kz-m sab">Sabor: ${it.sabor}</span>`);
+    if(it.removed&&it.removed.length) mods.push(`<span class="kz-m sem">SEM ${it.removed.join(', ')}</span>`);
+    if(it.extras&&it.extras.length) mods.push(`<span class="kz-m mais">+ ${it.extras.map(x=>x.nome).join(', ')}</span>`);
+    if(it.acaiAcomp&&it.acaiAcomp.length) mods.push(`<span class="kz-m acai">🫐 ${it.acaiAcomp.join(', ')}</span>`);
+    return `<li class="kz-it"><span class="kz-q">${it.qty||1}</span><div><b>${it.nome}</b>${mods.length?`<div class="kz-mods">${mods.join('')}</div>`:''}
+      ${it.obs?`<div class="kz-obs">📝 ${it.obs}</div>`:''}</div></li>`;
   }).join('');
-
-  const btns=p.status==='aguardando'
-    ?`<button class="pbtn pbtn-prep" onclick="setSt('${p.uid}','preparo')">🔵 Iniciar</button>
-      <button class="pbtn pbtn-pron" onclick="setSt('${p.uid}','pronto')">🟢 Pronto</button>`
-    :p.status==='preparo'
-    ?`<button class="pbtn pbtn-pron" onclick="setSt('${p.uid}','pronto')">🟢 Marcar Pronto</button>`
-    :`<button class="pbtn pbtn-reab" onclick="setSt('${p.uid}','aguardando')">↩️ Reabrir</button>`;
-
-  return `<div class="pcard ${p.status}" id="pc-${p.uid}">
-    <div class="pcard-head">
-      <div class="pcard-num">#${p.comanda||'???'}</div>${horarioAgendado(p)?`<div class="pb-schedule">Agendado para ${horarioAgendado(p)}</div>`:''}
-      <div class="pcard-info">
-        <div class="pcard-nome">${p.nome||''}</div>
-        <div class="pcard-meta">
-          <span class="chip-tipo ${tc}">${tl}</span>
-          <span class="chip-origem">${orig}</span>
-        </div>
-      </div>
-      <div class="pcard-hora">${p.hora||''}</div>
+  const prox={aguardando:['preparo','Começar preparo','go'],preparo:['pronto','✓ Pronto','ok'],pronto:null}[p.status];
+  const acao=prox
+    ?`<button type="button" class="kz-main ${prox[2]}" onclick="setSt('${p.uid}','${prox[0]}')">${prox[1]}</button>`
+    :`<button type="button" class="kz-main done" onclick="del('${p.uid}')">Entregue · tirar da fila</button>`;
+  const extra=p.status==='aguardando'?''
+    :p.status==='preparo'?`<button type="button" class="kz-ico" title="Voltar para Novos" onclick="setSt('${p.uid}','aguardando')">↩</button>`
+    :`<button type="button" class="kz-ico" title="Reabrir" onclick="setSt('${p.uid}','preparo')">↩</button>`;
+  return `<article class="kz-card ${p.status}${ag?' agendado':''}" id="pc-${p.uid}">
+    <div class="kz-top">
+      <span class="kz-num">#${p.comanda||'???'}</span>
+      <span class="kz-nome">${p.nome||''}</span>
+      <span class="kz-timer" id="timer-${p.uid}">--:--</span>
     </div>
-    <div class="pcard-strip ${p.status}">
-      <span class="sdot"></span>
-      ${sl}
-      <span class="timer" id="timer-${p.uid}">00:00</span>
+    <div class="kz-chips">${ag?`<span class="kz-chip ag">🗓️ Agendado ${ag}</span>`:''}${tipo}${p.origem==='cliente'?'<span class="kz-chip cli">📱 Pelo site</span>':''}<span class="kz-hora">${p.hora&&!ag?'Pedido às '+p.hora.replace(/^.*?(\d{1,2}:\d{2}).*$/,'$1'):''}</span></div>
+    <ul class="kz-itens">${itens}</ul>
+    <div class="kz-foot">${acao}${extra}
+      <button type="button" class="kz-ico" title="Imprimir" onclick="imprimir('${p.uid}')">🖨️</button>
+      ${p.status!=='pronto'?`<button type="button" class="kz-ico del" title="Remover da fila" onclick="del('${p.uid}')">✕</button>`:''}
     </div>
-    <div class="pcard-itens">${itens}</div>
-    <div class="pcard-foot">
-      <span class="pcard-total">Total: R$&nbsp;${(p.total||0).toFixed(2).replace('.',',')}</span>
-      ${btns}
-      <button class="pbtn pbtn-impr" onclick="imprimir('${p.uid}')">🖨️</button>
-      <button class="pbtn pbtn-del" onclick="del('${p.uid}')">✕</button>
-    </div>
-  </div>`;
+    <div class="kz-pag">${brlK(p.total)}${p.pagto?' · '+p.pagto:''}</div>
+  </article>`;
 }
 
-// ── TIMER ──
+// ── CRONÔMETRO: verde até 10 min, amarelo até 15, vermelho depois ──
 function startTimer(p){
   if(timers[p.uid]) clearInterval(timers[p.uid]);
-  timers[p.uid]=setInterval(()=>{
+  const tick=()=>{
     const el=document.getElementById('timer-'+p.uid);
     if(!el){clearInterval(timers[p.uid]);return;}
-    const e=Math.floor((Date.now()-(p.timestamp||Date.now()))/1000);
-    const m=String(Math.floor(e/60)).padStart(2,'0');
-    const s=String(e%60).padStart(2,'0');
-    el.textContent=m+':'+s;
-    el.classList.toggle('urg',e>900&&p.status!=='pronto');
-  },1000);
+    const ag=Number(p.agendadoPara)||0;
+    if(ag>Date.now()&&p.status!=='pronto'){
+      const m=Math.ceil((ag-Date.now())/60000);
+      el.textContent=m>=60?'em '+Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):'em '+m+' min';
+      el.className='kz-timer fut';return;
+    }
+    const e=Math.max(0,Math.floor((Date.now()-(ag||p.timestamp||Date.now()))/1000));
+    el.textContent=String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0');
+    el.className='kz-timer '+(p.status==='pronto'?'fim':e>900?'late':e>600?'warn':'ok');
+  };
+  tick();timers[p.uid]=setInterval(tick,1000);
 }
 
 // ── AÇÕES ──
@@ -663,19 +653,8 @@ function toggleAutoPrint() {
   autoPrintEnabled = !autoPrintEnabled;
   localStorage.setItem('pb_autoprint', autoPrintEnabled ? 'true' : 'false');
   var btn = document.getElementById('btn-autoprint');
-  if (autoPrintEnabled) {
-    btn.textContent = '🖨️ Auto ON';
-    btn.style.borderColor = '#22c55e';
-    btn.style.color = '#22c55e';
-    btn.style.background = '#071a0e';
-    showToastCoz('✅ Impressão automática ativada');
-  } else {
-    btn.textContent = '🖨️ Auto OFF';
-    btn.style.borderColor = '#ef4444';
-    btn.style.color = '#ef4444';
-    btn.style.background = '#1f0808';
-    showToastCoz('🔇 Impressão automática desativada');
-  }
+  marcarAutoPrint(btn);
+  showToastCoz(autoPrintEnabled ? '✅ Impressão automática ativada' : '🔇 Impressão automática desativada');
 }
 
 function showToastCoz(msg) {
@@ -683,7 +662,7 @@ function showToastCoz(msg) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'toast-coz';
-    t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e2127;border:1.5px solid var(--gold);color:var(--text);font-weight:700;font-size:13px;padding:10px 20px;border-radius:20px;z-index:9999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:none';
+    t.className = 'kz-toast'; t.setAttribute('role', 'status');
     document.body.appendChild(t);
   }
   t.textContent = msg;
@@ -693,14 +672,12 @@ function showToastCoz(msg) {
 
 function iniciarAutoprint() {
   var btn = document.getElementById('btn-autoprint');
-  if (btn) {
-    if (!autoPrintEnabled) {
-      btn.textContent = '🖨️ Auto OFF';
-      btn.style.borderColor = '#ef4444';
-      btn.style.color = '#ef4444';
-      btn.style.background = '#1f0808';
-    }
-  }
+  if (btn) marcarAutoPrint(btn);
+}
+function marcarAutoPrint(btn) {
+  btn.textContent = autoPrintEnabled ? '🖨️ Auto: sim' : '🖨️ Auto: não';
+  btn.setAttribute('aria-pressed', autoPrintEnabled);
+  btn.title = 'Imprimir sozinho cada pedido novo que chega pelo site';
 }
 
 function imprimirAutomatico(p) {
@@ -729,6 +706,7 @@ function verificarNovosPedidos(lista) {
 
 PointBreakFirebase.quandoAdmin(function(){
   iniciarAutoprint();
+  if (window.PB_CARDAPIO) PB_CARDAPIO.ouvirLoja(DB);
   fbOuvirPedidos(function(lista){
     pedidos=lista;
     verificarNovosPedidos(lista);
@@ -770,7 +748,7 @@ function imprimirCupomPointBreak(automatico = false){
  }
  PointBreakPrint.mostrar(area, largura);
 }
-</script><script src="./pointbreak-impressao.js?v=5"></script>
+</script><script src="./pointbreak-impressao.js?v=6"></script>
 </body>
 </html>
 

@@ -99,3 +99,4 @@ textarea.gx-inp{min-height:70px;resize:vertical}
 .gx-faixa-h{display:flex;gap:10px;align-items:flex-end}
 .gx-faixa-h .gx-f{flex:1;margin:0}
 .gx-faixa .gx-f + .gx-f,.gx-faixa > .gx-f{margin-top:10px}
+.ad-act.ad-act-pri{border-color:var(--gx-teal,#205653);background:#e0eeea;color:#205653;font-weight:800}
