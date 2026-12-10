@@ -375,7 +375,7 @@ PointBreakFirebase.quandoAdmin(() => {
         <div class="gx-seg" id="gp-fmt">${Object.entries(FORMATOS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === st.formato}">${f.nome}<small>${f.sub}</small></button>`).join('')}</div>
       </div>
       <div class="gx-preview"><canvas id="gp-cv" width="1080" height="1920" aria-label="Prévia da imagem da promoção"></canvas>
-        <div class="gx-acts"><button class="gx-btn pri" id="gp-share">Compartilhar</button><button class="gx-btn" id="gp-baixar">Baixar imagem</button></div>
+        <div class="gx-acts"><button class="gx-btn pri" id="gp-share">Compartilhar</button><button class="gx-btn sec" id="gp-baixar">⬇️ Baixar imagem</button></div>
         <div class="gx-msg" id="gp-msg" role="status"></div></div>
     </div></div>`;
   const $p = id => pr.querySelector('#' + id);
@@ -657,8 +657,11 @@ PointBreakFirebase.quandoAdmin(() => {
     const gap = 70, larg = (tam === 'normal' ? W - M * 2 - 120 : W - M * 2);
     const pesos = linhas.map((l, k) => k === 0 ? 1.35 : 1), tot = pesos.reduce((a, b) => a + b, 0);
     const unid = (larg - gap * (n - 1)) / tot;
-    let fx = (W - larg) / 2;
-    const ws = pesos.map(p => p * unid), hs = ws.map(w => Math.min(area, w * (st.formato === 'story' ? 1.6 : 1.05)));
+    // quadros quadrados, como as fotos: a foto aparece inteira, sem cortar as laterais
+    const enc = Math.min(1, area / (pesos[0] * unid));
+    const ws = pesos.map(p => p * unid * enc), hs = ws.slice();
+    let fx = (W - (ws.reduce((a, b) => a + b, 0) + gap * (n - 1))) / 2;
+    const fx0 = fx;
     const hMax = Math.max(...hs), fy0 = topo + Math.max(0, (base - topo - hMax - txtH) / 2);
     linhas.forEach((l, k) => {
       const fy = fy0 + (hMax - hs[k]) / 2;
@@ -673,8 +676,8 @@ PointBreakFirebase.quandoAdmin(() => {
     });
     // selo "COMBO"
     g.font = F(900, 40, true); const sw = g.measureText('COMBO').width + 48;
-    g.fillStyle = '#ffbe1a'; rr(g, M + 18, fy0 + 18, sw, 66, 18); g.fill();
-    g.fillStyle = '#111316'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMBO', M + 18 + sw / 2, fy0 + 53);
+    g.fillStyle = '#ffbe1a'; rr(g, fx0 + 18, fy0 + 18, sw, 66, 18); g.fill();
+    g.fillStyle = '#111316'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COMBO', fx0 + 18 + sw / 2, fy0 + 53);
     let y = fy0 + hMax + 36;
     if (st.chamada) {
       g.font = F(900, 36, true); const cw = g.measureText(st.chamada.toUpperCase()).width + 48;
