@@ -292,6 +292,63 @@ PointBreakFirebase.quandoAdmin(() => {
 
   function avisar(t) { if (typeof showToast === 'function') showToast(t); }
 
+  /* ───────────────────── DADOS DA LOJA ───────────────────── */
+  /* WhatsApp, PIX e Instagram em /cardapio/loja: usados no cardápio do cliente, na mensagem
+     do WhatsApp, no cupom impresso e nas artes de promoção. */
+  const elId = id => document.getElementById(id);
+  C.ouvirLoja(DB, l => {
+    if (elId('loja-wpp')) elId('loja-wpp').textContent = l.whatsappTexto;
+    if (elId('loja-pix')) elId('loja-pix').textContent = l.pix;
+    if (elId('loja-pix-l')) elId('loja-pix-l').textContent = 'PIX (' + l.pixTipo + ')';
+    if (elId('loja-insta')) elId('loja-insta').textContent = l.instagram;
+    setTimeout(() => { try { gerar(); } catch (e) { /* promoções ainda carregando */ } }, 0);
+  });
+  if (elId('loja-editar')) elId('loja-editar').onclick = () => editarLoja();
+  function editarLoja() {
+    const L = C.LOJA;
+    const ov = document.createElement('div');
+    ov.className = 'gx gx-ov'; ov.style.padding = '0';
+    ov.innerHTML = `<div class="gx-sheet" role="dialog" aria-modal="true" aria-labelledby="gl-t">
+      <div class="gx-sheet-h"><h3 id="gl-t">Dados da loja</h3><button class="gx-x" data-x aria-label="Fechar">✕</button></div>
+      <div class="gx-sheet-b">
+        <p style="margin:0 0 12px;color:var(--gx-muted);font-size:14px">Aparecem no cardápio do cliente, na mensagem do WhatsApp, no cupom impresso e nas artes de promoção.</p>
+        <label class="gx-f"><span>WhatsApp da loja</span><input class="gx-inp" id="gl-wpp" inputmode="tel" value="${esc(L.whatsappTexto)}" placeholder="(51) 99999-9999"><small>Com DDD. É para esse número que o cliente manda o pedido.</small></label>
+        <div class="gx-2">
+          <label class="gx-f"><span>Tipo da chave PIX</span><select class="gx-inp" id="gl-pixt">${C.PIX_TIPOS.map(t => `<option${t === L.pixTipo ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label class="gx-f"><span>Chave PIX</span><input class="gx-inp" id="gl-pix" value="${esc(L.pix)}" autocapitalize="off" spellcheck="false"></label>
+        </div>
+        <small style="display:block;color:var(--gx-muted);font-size:12.5px;margin-top:6px">Confira com cuidado: o cliente copia esta chave para pagar.</small>
+        <label class="gx-f" style="margin-top:12px"><span>Instagram</span><input class="gx-inp" id="gl-insta" value="${esc(L.instagram)}" autocapitalize="off" spellcheck="false" placeholder="@seuperfil"></label>
+        <div class="gx-msg" id="gl-msg" role="status"></div>
+      </div>
+      <div class="gx-sheet-f"><button class="gx-btn sec" data-x>Cancelar</button><button class="gx-btn pri" id="gl-ok">Salvar</button></div></div>`;
+    document.body.appendChild(ov);
+    const $l = id => ov.querySelector('#' + id);
+    const fechar = () => { ov.remove(); document.removeEventListener('keydown', esc_); };
+    const esc_ = e => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', esc_);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) fechar(); });
+    $l('gl-ok').onclick = async () => {
+      const msg = $l('gl-msg'); msg.className = 'gx-msg err';
+      const fone = C.formatarFone($l('gl-wpp').value), pix = $l('gl-pix').value.trim(), tipo = $l('gl-pixt').value;
+      const insta = $l('gl-insta').value.trim().replace(/^@*/, '').replace(/\s+/g, '');
+      if (!fone) { msg.textContent = 'WhatsApp inválido. Use DDD + número, por exemplo (51) 99999-9999.'; $l('gl-wpp').focus(); return; }
+      if (!pix) { msg.textContent = 'Informe a chave PIX.'; $l('gl-pix').focus(); return; }
+      const dig = pix.replace(/\D/g, '');
+      if (tipo === 'CNPJ' && dig.length !== 14) { msg.textContent = 'CNPJ precisa ter 14 números.'; $l('gl-pix').focus(); return; }
+      if (tipo === 'CPF' && dig.length !== 11) { msg.textContent = 'CPF precisa ter 11 números.'; $l('gl-pix').focus(); return; }
+      if (tipo === 'Telefone' && dig.length < 10) { msg.textContent = 'Telefone da chave PIX precisa ter DDD + número.'; $l('gl-pix').focus(); return; }
+      if (tipo === 'E-mail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pix)) { msg.textContent = 'E-mail da chave PIX inválido.'; $l('gl-pix').focus(); return; }
+      if (!insta) { msg.textContent = 'Informe o Instagram.'; $l('gl-insta').focus(); return; }
+      const ok = $l('gl-ok'); ok.disabled = true; ok.textContent = 'Salvando…'; msg.className = 'gx-msg'; msg.textContent = '';
+      try {
+        await DB.ref('cardapio/loja').set({ whatsappTexto: fone, pix, pixTipo: tipo, instagram: '@' + insta, atualizadoEm: firebase.database.ServerValue.TIMESTAMP });
+        avisar('✓ Dados da loja salvos'); fechar();
+      } catch (err) { msg.className = 'gx-msg err'; msg.textContent = erroTexto(err); ok.disabled = false; ok.textContent = 'Salvar'; }
+    };
+    setTimeout(() => $l('gl-wpp').focus(), 60);
+  }
+
   /* ───────────────────── PROMOÇÕES ───────────────────── */
   const pr = document.getElementById('gx-promocoes');
   const FORMATOS = { story: { w: 1080, h: 1920, nome: 'Status / Story', sub: '9:16' }, feed: { w: 1080, h: 1350, nome: 'Feed', sub: '4:5' }, quad: { w: 1080, h: 1080, nome: 'Quadrado', sub: '1:1' } };

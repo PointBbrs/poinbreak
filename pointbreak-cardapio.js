@@ -156,6 +156,40 @@ const LOJA={nome:'Point Break',whatsapp:'5551998475100',whatsappTexto:'(51) 9984
   instagram:'@pointbreaklanches',pix:'40.289.508.0001-76',pixTipo:'CNPJ',
   site:'pointbbrs.github.io/poinbreak/pointbreak-cliente.html'};
 
+/* Dados da loja: os de verdade ficam no Firebase em /cardapio/loja (Painel Admin > Início >
+   Dados da loja). LOJA acima é só o valor inicial; ouvirLoja atualiza o mesmo objeto. */
+const PIX_TIPOS=['CNPJ','CPF','Telefone','E-mail','Aleatória'];
+const soDigitos=v=>String(v||'').replace(/\D/g,'');
+function formatarFone(v){
+  let d=soDigitos(v);if(d.length>11&&d.startsWith('55'))d=d.slice(2);
+  if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+  if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+  return '';
+}
+function normalizarLoja(raw){
+  const r=raw&&typeof raw==='object'?raw:{};
+  const fone=formatarFone(r.whatsappTexto||r.whatsapp);
+  const insta=texto(r.instagram,40).replace(/^@*/,'').replace(/\s+/g,'');
+  const pix=texto(r.pix,80);
+  const o={};
+  if(fone){o.whatsappTexto=fone;o.whatsapp='55'+soDigitos(fone);}
+  if(insta)o.instagram='@'+insta;
+  if(pix){o.pix=pix;o.pixTipo=PIX_TIPOS.includes(r.pixTipo)?r.pixTipo:'Aleatória';}
+  return o;
+}
+const LOJA_PADRAO={...LOJA};
+function ouvirLoja(db,callback){
+  if(callback)callback(LOJA,'arquivo');
+  if(!db)return;
+  try{
+    db.ref('cardapio/loja').on('value',snap=>{
+      const v=snap.val();
+      Object.assign(LOJA,LOJA_PADRAO,normalizarLoja(v));
+      if(callback)callback(LOJA,v?'firebase':'arquivo');
+    },()=>{});
+  }catch(e){}
+}
+
 /* Frete por bairro: a tabela de verdade fica no Firebase em /cardapio/frete/faixas
    (editada no Painel Admin > Catálogo > Frete). FRETE_TABLE acima é só a tabela inicial. */
 function bairrosDe(faixas){
@@ -270,6 +304,6 @@ function fotoItem(db,item){
 }
 
 window.PB_CARDAPIO=Object.freeze({CATEGORIAS,ACOMP_GRATIS,ACOMP_PAGOS,FRETE_TABLE,BAIRROS,HORARIO,LOJA,
-  PADRAO,normalizarItem,montar,ouvir,normalizarFrete,ouvirFrete,bairrosDe,foto,fotoItem,esquecerFoto,
+  PADRAO,normalizarItem,montar,ouvir,normalizarLoja,ouvirLoja,formatarFone,PIX_TIPOS,normalizarFrete,ouvirFrete,bairrosDe,foto,fotoItem,esquecerFoto,
   categoria:id=>CATEGORIAS.find(c=>c.id===id)||null});
 })();

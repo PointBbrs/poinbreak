@@ -21,7 +21,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261209-7"></script>
+<script src="./pointbreak-cardapio.js?v=20261210-1"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -824,6 +824,8 @@ function novoPedido(){
 }
 
 /* ── catálogo: desenha já com o do arquivo e redesenha quando o Firebase responder ── */
+/* WhatsApp, PIX e Instagram vêm do Painel Admin (Dados da loja). */
+C.ouvirLoja(DB,l=>{$('lnk-wpp').href='https://wa.me/'+l.whatsapp;$('ft-wpp').textContent=l.whatsappTexto;$('ft-insta').textContent=l.instagram;});
 C.ouvir(DB,cat=>{CAT=cat;render();if(pers&&!CAT.item(pers.item.id)&&$('ov-item').classList.contains('on'))fechar('ov-item');});
 
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200);}

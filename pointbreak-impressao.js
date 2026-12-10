@@ -255,7 +255,8 @@
     if (Number(p.frete) > 0) x += par('Subtotal', 'R$ ' + reais(subtotal)) + par('Frete', 'R$ ' + reais(p.frete));
     x += par('TOTAL', 'R$ ' + reais(p.total != null ? p.total : subtotal + (Number(p.frete) || 0)), true, true);
     x += par('Pagamento', p.pagto || '-');
-    x += LINHA + '<div style="text-align:center;font-size:10px"><div>WhatsApp (51) 99847-5100</div><div>@pointbreaklanches</div></div></div>';
+    const loja = (window.PB_CARDAPIO && window.PB_CARDAPIO.LOJA) || { whatsappTexto: '(51) 99847-5100', instagram: '@pointbreaklanches' };
+    x += LINHA + '<div style="text-align:center;font-size:10px"><div>WhatsApp ' + h(loja.whatsappTexto) + '</div><div>' + h(loja.instagram) + '</div></div></div>';
     return x;
   }
 
