@@ -196,6 +196,11 @@ h2.sec-t small{font-style:normal;font-weight:600;font-size:13px;color:var(--mute
 
 .field{display:block;margin-top:12px}
 .field span{display:block;font-size:13.5px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field .obrig{font-style:normal;font-size:12px;font-weight:800;color:var(--orange,#c2410c);margin-left:6px}
+.field span small{font-weight:600;color:var(--muted)}
+.inp-num{max-width:180px}
+.sn{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--ink2);font-weight:600}
+.sn input{width:20px;height:20px;accent-color:var(--teal,#205653)}
 .inp{width:100%;min-height:50px;border:1.5px solid var(--line2);border-radius:13px;background:var(--surface);padding:12px 14px;font-size:16px;outline:none}
 .inp:focus{border-color:var(--teal)}
 .inp.err{border-color:var(--red)}
@@ -339,7 +344,10 @@ html[data-tema="praia"] .item-p{color:var(--orange-d)}
           <div id="delivery" hidden>
             <label class="field"><span>Bairro</span><select class="inp" id="f-bairro"></select></label>
             <div id="frete-info"></div>
-            <label class="field"><span>Endereço completo</span><input class="inp" id="f-end" placeholder="Rua, número, complemento e referência" autocomplete="street-address"></label>
+            <label class="field"><span>Rua ou avenida</span><input class="inp" id="f-rua" maxlength="120" placeholder="Ex.: Rua São João" autocomplete="address-line1"></label>
+            <label class="field"><span>Número da casa <em class="obrig">obrigatório</em></span><input class="inp inp-num" id="f-num" maxlength="12" placeholder="Ex.: 245" autocomplete="off"></label>
+            <label class="sn"><input type="checkbox" id="f-sn"> A casa não tem número</label>
+            <label class="field"><span id="f-comp-l">Complemento ou ponto de referência <small>(opcional)</small></span><input class="inp" id="f-comp" maxlength="120" placeholder="Ex.: casa dos fundos, perto do mercado"></label>
           </div>
         </div>
 
@@ -602,7 +610,7 @@ function abrirCheckout(){
   const salvo=JSON.parse(localStorage.getItem('pb_cliente')||'{}');
   if(!$('f-nome').value&&salvo.nome)$('f-nome').value=salvo.nome;
   if(!$('f-tel').value&&salvo.tel)$('f-tel').value=salvo.tel;
-  if(!$('f-end').value&&salvo.end)$('f-end').value=salvo.end;
+  if(!$('f-rua').value&&!$('f-num').value)preencherEndereco(salvo);
   if(!bairro&&salvo.bairro&&BAIRROS.some(b=>b.nome===salvo.bairro)){bairro=salvo.bairro;freteVal=BAIRROS.find(b=>b.nome===bairro).valor;}
   $('ck-form').hidden=false;$('ck-ok').hidden=true;$('ck-foot').hidden=false;$('ck-title').textContent='Seu pedido';
   $('ck-err').hidden=true;$('ck-fail').innerHTML='';
@@ -640,7 +648,21 @@ $('seg-entrega').addEventListener('click',e=>{const b=e.target.closest('[data-en
 $('f-bairro').addEventListener('change',e=>{bairro=e.target.value;const b=BAIRROS.find(x=>x.nome===bairro);freteVal=b?b.valor:0;limparErro(e.target);desenharCheckout();});
 $('seg-quando').addEventListener('click',e=>{const b=e.target.closest('[data-quando]');if(!b)return;quando=b.dataset.quando;desenharCheckout();});
 $('pagtos').addEventListener('click',e=>{const b=e.target.closest('[data-pagto]');if(!b)return;pagto=b.dataset.pagto;limparErro(b.parentNode);desenharCheckout();});
-['f-nome','f-tel','f-end'].forEach(id=>$(id).addEventListener('input',e=>limparErro(e.target)));
+['f-nome','f-tel','f-rua','f-num','f-comp'].forEach(id=>$(id).addEventListener('input',e=>limparErro(e.target)));
+/* Endereço em partes: rua, número (obrigatório) e complemento. Sem número, a referência vira obrigatória. */
+function semNumero(){const sn=$('f-sn').checked;$('f-num').disabled=sn;if(sn){$('f-num').value='';limparErro($('f-num'));}
+  $('f-comp-l').innerHTML=sn?'Ponto de referência <em class="obrig">obrigatório</em>':'Complemento ou ponto de referência <small>(opcional)</small>';}
+$('f-sn').addEventListener('change',semNumero);
+function enderecoTexto(){
+  const rua=$('f-rua').value.trim(),num=$('f-num').value.trim(),comp=$('f-comp').value.trim();
+  return rua+', '+($('f-sn').checked?'S/N':num)+(comp?' — '+comp:'');
+}
+function preencherEndereco(s){
+  s=s||{};
+  if(s.rua!=null){$('f-rua').value=s.rua||'';$('f-num').value=s.num||'';$('f-sn').checked=!!s.sn;$('f-comp').value=s.comp||'';}
+  else{$('f-rua').value=s.end||'';$('f-num').value='';$('f-sn').checked=false;$('f-comp').value='';}
+  semNumero();
+}
 $('f-tel').addEventListener('input',e=>{
   const d=e.target.value.replace(/\D/g,'').slice(0,11);
   e.target.value=d.length>10?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>6?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;
@@ -692,7 +714,11 @@ function validar(){
   if(!cart.length)prob.push(['Adicione pelo menos um item.',null]);
   if(!entrega)prob.push(['Escolha retirada ou delivery.',$('seg-entrega')]);
   if(entrega==='delivery'&&!bairro)prob.push(['Escolha o bairro.',$('f-bairro')]);
-  if(entrega==='delivery'&&$('f-end').value.trim().length<5)prob.push(['Informe o endereço completo.',$('f-end')]);
+  if(entrega==='delivery'){
+    if($('f-rua').value.trim().length<3)prob.push(['Informe a rua.',$('f-rua')]);
+    if(!$('f-sn').checked&&!/\d/.test($('f-num').value))prob.push(['Informe o número da casa. Se não tiver, marque "A casa não tem número".',$('f-num')]);
+    if($('f-sn').checked&&$('f-comp').value.trim().length<5)prob.push(['Casa sem número: informe um ponto de referência.',$('f-comp')]);
+  }
   if(quando==='agendar'&&(!dia||!hora))prob.push(['Escolha o dia e o horário.',$('horas')]);
   if(!nome)prob.push(['Informe seu nome.',$('f-nome')]);
   if(tel.length<10)prob.push(['Informe um WhatsApp com DDD.',$('f-tel')]);
@@ -708,7 +734,7 @@ function montarPedido(){
   return {
     num:String(Date.now()).slice(-4),
     nome:$('f-nome').value.trim(),tel:$('f-tel').value.trim(),pagto,entrega,
-    bairro:entrega==='delivery'?bairro:'',end:entrega==='delivery'?$('f-end').value.trim():'',
+    bairro:entrega==='delivery'?bairro:'',end:entrega==='delivery'?enderecoTexto():'',
     frete:frete(),sub:subtotal(),total:total(),obs:obsGeral,agendadoPara,
     hora:agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}),
     itens:cart.map(e=>({nome:e.item.nome,qty:e.qty,sub:unit(e)*e.qty,removed:e.removed,extras:e.extras,obs:e.obs,sabor:e.sabor,acaiAcomp:e.acaiAcomp})),
@@ -753,7 +779,8 @@ $('ck-send').onclick=async()=>{
     return;
   }
   const p=montarPedido();
-  localStorage.setItem('pb_cliente',JSON.stringify({nome:p.nome,tel:p.tel,end:entrega==='delivery'?p.end:'',bairro:entrega==='delivery'?bairro:''}));
+  const ender=entrega==='delivery'?{end:p.end,rua:$('f-rua').value.trim(),num:$('f-num').value.trim(),sn:$('f-sn').checked,comp:$('f-comp').value.trim()}:{end:''};
+  localStorage.setItem('pb_cliente',JSON.stringify({nome:p.nome,tel:p.tel,...ender,bairro:entrega==='delivery'?bairro:''}));
   btn.disabled=true;const lbl=btn.firstChild.textContent;btn.firstChild.textContent='Enviando… ';
   try{await registrar(p);sucesso(p,'online');}
   catch(e){falha(p,codigo(e));}
@@ -819,7 +846,7 @@ function abrirWhatsApp(p){
 function novoPedido(){
   enviado=null;cart=[];entrega='';bairro='';freteVal=0;quando='agora';dia='';hora='';pagto='';
   $('f-obs').value='';$('f-troco').value='';
-  const s=JSON.parse(localStorage.getItem('pb_cliente')||'{}');$('f-end').value=s.end||'';
+  preencherEndereco(JSON.parse(localStorage.getItem('pb_cliente')||'{}'));
   render();
 }
 
