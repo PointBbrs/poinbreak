@@ -329,7 +329,7 @@ return {drawToCanvas:drawQRtoCanvas};
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,800..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./pointbreak-gestao.css?v=3">
+<link rel="stylesheet" href="./pointbreak-gestao.css?v=4">
 <link rel="stylesheet" href="./pointbreak-admin-v2.css?v=1">
 <link rel="stylesheet" href="./pointbreak-impressao.css?v=4">
 </head>
@@ -443,13 +443,14 @@ return {drawToCanvas:drawQRtoCanvas};
             <div class="ad-drawer-b">
               <div class="info-card">
                 <div class="info-row"><span class="info-label">Estabelecimento</span><span class="info-val">Point Break</span></div>
-                <div class="info-row"><span class="info-label">WhatsApp</span><span class="info-val">(51) 99847-5100</span></div>
-                <div class="info-row"><span class="info-label">PIX (CNPJ)</span><span class="info-val">40.289.508.0001-76</span></div>
-                <div class="info-row"><span class="info-label">Instagram</span><span class="info-val">@pointbreaklanches</span></div>
+                <div class="info-row"><span class="info-label">WhatsApp</span><span class="info-val" id="loja-wpp">(51) 99847-5100</span></div>
+                <div class="info-row"><span class="info-label" id="loja-pix-l">PIX (CNPJ)</span><span class="info-val" id="loja-pix">40.289.508.0001-76</span></div>
+                <div class="info-row"><span class="info-label">Instagram</span><span class="info-val" id="loja-insta">@pointbreaklanches</span></div>
                 <div class="info-row"><span class="info-label">Banco de dados</span><span class="info-val"><span class="fb-status" id="fb-status-badge">Verificando...</span></span></div>
                 <div class="info-row"><span class="info-label">Versão</span><span class="info-val">v2.0 · dez 2026</span></div>
               </div>
-              <button type="button" class="ad-act" style="margin-top:10px;width:100%" onclick="abrirFirebase()"><b>🔥</b>Abrir console do Firebase</button>
+              <button type="button" class="ad-act ad-act-pri" id="loja-editar" style="margin-top:10px;width:100%"><b>✏️</b>Editar WhatsApp, PIX e Instagram</button>
+              <button type="button" class="ad-act" style="margin-top:8px;width:100%" onclick="abrirFirebase()"><b>🔥</b>Abrir console do Firebase</button>
             </div>
           </details>
         </div>
@@ -566,7 +567,7 @@ function compartilharCliente(){
 }
 
 function abrirWhatsApp(){
-  window.open('https://wa.me/5551998475100','_blank');
+  window.open('https://wa.me/' + ((window.PB_CARDAPIO && PB_CARDAPIO.LOJA.whatsapp) || '5551998475100'),'_blank');
 }
 
 function abrirFirebase(){
@@ -616,10 +617,10 @@ PointBreakFirebase.quandoAdmin(() => {
 });
 </script>
 
-<script src="./pointbreak-cardapio.js?v=20261209-7"></script>
+<script src="./pointbreak-cardapio.js?v=20261210-1"></script>
 <script src="./pointbreak-painel.js"></script>
-<script src="./pointbreak-gestao.js?v=5"></script>
-<script src="./pointbreak-impressao.js?v=5"></script>
+<script src="./pointbreak-gestao.js?v=6"></script>
+<script src="./pointbreak-impressao.js?v=6"></script>
 </body>
 </html>
 

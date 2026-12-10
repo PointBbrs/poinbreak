@@ -16,7 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
-<script src="./pointbreak-cardapio.js?v=20261209-7"></script>
+<script src="./pointbreak-cardapio.js?v=20261210-1"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -850,6 +850,7 @@ function bairroDigitado() {
   var btn = document.querySelector('#frete-opts [data-v="' + b.valor + '"]');
   if (btn) setFrete(btn, b.valor);
 }
+if (window.PB_CARDAPIO && PB_CARDAPIO.ouvirLoja) PB_CARDAPIO.ouvirLoja(window.PointBreakFirebase ? PointBreakFirebase.database : null);
 if (window.PB_CARDAPIO && PB_CARDAPIO.ouvirFrete) PB_CARDAPIO.ouvirFrete(window.PointBreakFirebase ? PointBreakFirebase.database : null, montarFrete);
 else montarFrete([{valor:5},{valor:7},{valor:10},{valor:20},{valor:30}], []);
 function updFreteCustom() {
@@ -1015,7 +1016,7 @@ if (window === window.top && new URLSearchParams(window.location.search).get('mo
   PointBreakFirebase.quandoAdmin(() => window.location.replace('./pointbreak-admin.html'));
 }
 </script>
-<script src="./pointbreak-impressao.js?v=5"></script>
+<script src="./pointbreak-impressao.js?v=6"></script>
 </body>
 </html>
 
