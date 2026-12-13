@@ -1,4 +1,4 @@
-/* Point Break: aba Relatórios do Painel Admin (diário e mensal, com PDF).
+/* Point Break: aba Financeiro do Painel Admin (diário e mensal, com PDF).
    Fonte: /historico/<AAAA-MM> (pedidos que saíram da fila da cozinha) + /pedidos (ainda na fila).
    Vendas = tudo que não foi cancelado. PDF feito com jsPDF (lib/jspdf.umd.min.js, carregado só ao gerar). */
 (function () {
@@ -58,14 +58,14 @@ function resumir(peds) {
 
 PointBreakFirebase.quandoAdmin(() => {
   const DB = PointBreakFirebase.database;
-  const raiz = document.getElementById('gx-relatorios');
+  const raiz = document.getElementById('gx-financeiro');
   if (!raiz || !H) return;
   const $r = id => raiz.querySelector('#' + id);
   const st = { modo: 'dia', dia: H.hoje(), mes: H.hoje().slice(0, 7) };
   let HIST = {}, ATIVOS = {}, erroHist = '', carregado = false, mesOuvido = '', refHist = null, rel = null;
 
   raiz.innerHTML = `<div class="gx-wrap">
-    <div class="gx-h"><h2>Relatórios</h2><button class="gx-btn pri" id="gr-pdf">📄 Gerar PDF</button>
+    <div class="gx-h"><h2>Financeiro</h2><button class="gx-btn pri" id="gr-pdf">📄 Gerar PDF</button>
       <p>Vendas do dia ou do mês. Conta todo pedido que não foi cancelado, inclusive os que ainda estão na fila.</p></div>
     <div id="gr-aviso"></div>
     <div class="gr-ctl">
@@ -76,6 +76,9 @@ PointBreakFirebase.quandoAdmin(() => {
     </div>
     <div id="gr-corpo"><p class="gr-vazio">Carregando…</p></div>
     <div class="gr-imp" id="gr-imp" hidden></div>
+    <details class="gr-limpa" id="gr-limpa"><summary>🧪 Pedidos de teste: excluir</summary>
+      <p>Apaga de vez os pedidos do período escolhido acima (histórico e fila da cozinha). Use para limpar testes. <b>Não dá para desfazer.</b> Para um pedido só, use a 🗑️ na lista de pedidos do dia.</p>
+      <button class="gx-btn del" id="gr-limpa-ok"></button><div class="gx-msg" id="gr-limpa-msg" role="status"></div></details>
   </div>`;
 
   function ouvirMes(m) {
@@ -139,12 +142,44 @@ PointBreakFirebase.quandoAdmin(() => {
     </div>`;
     if (st.modo === 'dia') h += `<section class="gr-card"><h3>Pedidos do dia</h3><div class="gr-peds">${r.pedidos.map(p => `
       <div class="gr-ped ${p.status}"><b>#${esc(p.comanda)}</b><span>${esc(p.hm)}</span><span class="gr-pn">${esc(p.nome)}<small>${p.entrega === 'delivery' ? 'Delivery · ' + esc(p.bairro) : 'Retirada'} · ${esc(p.pagto)} · ${p.origem}</small></span>
-      <span class="gr-pst">${p.status === 'cancelado' ? 'Cancelado' : p.status === 'aberto' ? 'Na fila' : 'Entregue'}</span><b>${brl(p.total)}</b></div>`).join('')}</div></section>`;
+      <span class="gr-pst">${p.status === 'cancelado' ? 'Cancelado' : p.status === 'aberto' ? 'Na fila' : 'Entregue'}</span><b>${brl(p.total)}</b>
+      <button class="gr-del" data-del="${esc(p.key)}" title="Excluir este pedido" aria-label="Excluir pedido #${esc(p.comanda)}">🗑️</button></div>`).join('')}</div></section>`;
     $r('gr-corpo').innerHTML = h;
+    raiz.querySelectorAll('[data-del]').forEach(b => b.onclick = () => excluir([b.dataset.del]));
     desenharImportar();
   }
 
+  /* exclusão de pedidos (testes): some do histórico e, se ainda estiver na fila, da cozinha */
+  async function excluir(keys) {
+    const brutos = keys.map(k => [k, HIST[k] || ATIVOS[k]]).filter(x => x[1]);
+    if (!brutos.length) return false;
+    const naFila = brutos.filter(([k]) => ATIVOS[k] && !HIST[k]).length;
+    if (keys.length === 1) {
+      const p = normalizar(brutos[0][1], keys[0], !!naFila);
+      if (!confirm(`Excluir o pedido #${p.comanda} (${p.nome}, ${brl(p.total)})?\n` + (naFila ? 'Ele ainda está na fila e vai sumir da cozinha também.\n' : '') + 'Não dá para desfazer.')) return false;
+    }
+    const u = {};
+    brutos.forEach(([k, raw]) => { u['pedidos/' + k] = null; if (HIST[k]) u['historico/' + H.mesDe(raw) + '/' + k] = null; });
+    try { await DB.ref().update(u); avisar(keys.length === 1 ? '🗑️ Pedido excluído' : '🗑️ ' + keys.length + ' pedidos excluídos'); return true; }
+    catch (e) { avisar(H.negado(e) ? 'O Firebase recusou: publique as regras novas.' : 'Não foi possível excluir. Confira a internet.'); return false; }
+  }
+  const avisar = t => { if (typeof showToast === 'function') showToast(t); };
+  function desenharLimpa() {
+    const n = rel ? rel.r.pedidos.length : 0, el = $r('gr-limpa');
+    $r('gr-limpa-ok').textContent = `Excluir os ${n} pedido(s) de ${st.modo === 'dia' ? dataBR(st.dia) : mesBR(st.mes)}`;
+    $r('gr-limpa-ok').disabled = !n;
+  }
+  $r('gr-limpa-ok').onclick = async () => {
+    const keys = rel.r.pedidos.map(p => p.key), per = st.modo === 'dia' ? dataBR(st.dia) : mesBR(st.mes);
+    const naFila = rel.r.pedidos.filter(p => p.status === 'aberto').length;
+    const t = prompt(`Excluir de vez ${keys.length} pedido(s) de ${per}` + (naFila ? ` (${naFila} ainda na fila da cozinha)` : '') + '?\nPara confirmar, digite EXCLUIR:');
+    if (t == null) return;
+    if (t.trim().toUpperCase() !== 'EXCLUIR') { $r('gr-limpa-msg').textContent = 'Nada foi excluído (a palavra não confere).'; return; }
+    if (await excluir(keys)) $r('gr-limpa-msg').textContent = `✓ ${keys.length} pedido(s) excluído(s).`;
+  };
+
   function desenharImportar() {
+    desenharLimpa();
     const n = H.locais().length, el = $r('gr-imp');
     el.hidden = !n || erroHist === 'regras' || localStorage.getItem('pb_hist_importado') === '1';
     if (el.hidden) return;
@@ -178,7 +213,7 @@ PointBreakFirebase.quandoAdmin(() => {
     catch (e) { console.error(e); if (typeof showToast === 'function') showToast('Não foi possível gerar o PDF.'); }
     b.disabled = false; b.textContent = t;
   };
-  window.addEventListener('hashchange', () => { if (location.hash === '#relatorios') desenhar(); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#financeiro') desenhar(); });
   desenhar();
 
   /* ── PDF ── */
