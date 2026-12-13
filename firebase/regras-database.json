@@ -131,6 +131,10 @@
           ".validate": false
         }
       }
+    },
+    "historico": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.uid === 'rYfDrgbyFPfAxv6JCDuaiUmNqaz1' && auth.token.email === 'pointbreak.brs.rs@gmail.com' && auth.token.email_verified === true"
     }
   }
 }

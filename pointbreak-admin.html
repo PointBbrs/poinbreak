@@ -329,8 +329,8 @@ return {drawToCanvas:drawQRtoCanvas};
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,800..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./pointbreak-gestao.css?v=5">
-<link rel="stylesheet" href="./pointbreak-admin-v2.css?v=1">
+<link rel="stylesheet" href="./pointbreak-gestao.css?v=7">
+<link rel="stylesheet" href="./pointbreak-admin-v2.css?v=2">
 <link rel="stylesheet" href="./pointbreak-impressao.css?v=4">
 </head>
 <body class="pb-admin">
@@ -389,6 +389,9 @@ return {drawToCanvas:drawQRtoCanvas};
         <a href="#promocoes" data-pb-view="promocoes"><span>🖼️</span>Promoções do dia</a>
         <a href="#cardapio" data-pb-view="cardapio"><span>📱</span>Ver cardápio do cliente</a>
       </details>
+      <details class="ad-navgrp" open><summary>Financeiro</summary>
+        <a href="#financeiro" data-pb-view="financeiro"><span>💰</span>Financeiro</a>
+      </details>
     </nav>
     <button type="button" class="pb-menu-shade" id="pb-menu-shade" aria-label="Fechar menu" tabindex="-1" hidden></button>
     <main class="pb-workspace-main">
@@ -401,6 +404,7 @@ return {drawToCanvas:drawQRtoCanvas};
             <a class="ad-tile t-teal" href="#catalogo"><b aria-hidden="true">🧾</b><span>Catálogo e preços</span><small>Itens, fotos, esgotados</small></a>
             <a class="ad-tile" href="#cozinha"><b aria-hidden="true">👨‍🍳</b><span>Cozinha</span><small>Fila de pedidos</small></a>
             <a class="ad-tile" href="#comandas"><b aria-hidden="true">📋</b><span>Comandas</span><small>Pedido no balcão</small></a>
+            <a class="ad-tile" href="#financeiro"><b aria-hidden="true">💰</b><span>Financeiro</span><small>Vendas do dia e do mês, PDF</small></a>
           </div>
 
           <details class="ad-drawer" open>
@@ -469,6 +473,9 @@ return {drawToCanvas:drawQRtoCanvas};
       </section>
       <section class="pb-workspace-panel" id="pb-view-promocoes" aria-label="Promoções" hidden>
         <div class="gx" id="gx-promocoes"></div>
+      </section>
+      <section class="pb-workspace-panel" id="pb-view-financeiro" aria-label="Financeiro" hidden>
+        <div class="gx" id="gx-financeiro"></div>
       </section>
     </main>
   </div>
@@ -621,6 +628,8 @@ PointBreakFirebase.quandoAdmin(() => {
 <script src="./pointbreak-painel.js"></script>
 <script src="./pointbreak-gestao.js?v=8"></script>
 <script src="./pointbreak-impressao.js?v=6"></script>
+<script src="./pointbreak-historico.js?v=1"></script>
+<script src="./pointbreak-relatorios.js?v=2"></script>
 </body>
 </html>
 
