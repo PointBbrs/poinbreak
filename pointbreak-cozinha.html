@@ -18,6 +18,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="./pointbreak-firebase.js?v=20261209-2"></script>
 <script src="./pointbreak-cardapio.js?v=20261210-2"></script>
+<script src="./pointbreak-historico.js?v=1"></script>
 <script>
 const DB = PointBreakFirebase.database;
 
@@ -49,9 +50,11 @@ function pedidoSeguro(value, key = '') {
   };
 }
 
+let BRUTOS = {};
 function fbOuvirPedidos(callback) {
   DB.ref('pedidos').on('value', snap => {
     const raw = snap.val();
+    BRUTOS = raw && typeof raw === 'object' ? raw : {};
     const pedidos = raw && typeof raw === 'object'
       ? Object.entries(raw).map(([key, value]) => pedidoSeguro(value, key)) : [];
     callback(pedidos);
@@ -60,14 +63,17 @@ function fbOuvirPedidos(callback) {
 function fbAtualizarStatus(key, status) {
   return DB.ref('pedidos').child(key).update({ status });
 }
-function fbRemoverPedido(key) {
-  return DB.ref('pedidos').child(key).remove();
+/* Tirar da fila = guardar no histórico (relatórios) e remover de /pedidos, numa gravação só. */
+let avisouRegras = false;
+async function fbArquivar(keys, final) {
+  const r = await PB_HIST.arquivar(DB, keys.filter(Boolean).map(k => [k, BRUTOS[k]]), final);
+  if (!r.arquivado && !avisouRegras) {
+    avisouRegras = true;
+    showToastCoz('⚠️ Saiu da fila, mas o relatório não registrou: publique as regras novas do Firebase.');
+  }
 }
-async function fbLimparProntos(pedidos) {
-  const updates = Object.fromEntries(pedidos
-    .filter(p => p.status === 'pronto' && p._fbKey)
-    .map(p => [p._fbKey, null]));
-  if (Object.keys(updates).length) await DB.ref('pedidos').update(updates);
+function fbLimparProntos(pedidos) {
+  return fbArquivar(pedidos.filter(p => p.status === 'pronto').map(p => p._fbKey), 'entregue');
 }
 async function confirmarOperacao(promise) {
   try { await promise; return true; }
@@ -494,16 +500,17 @@ async function setSt(uid,status){
 }
 
 async function del(uid){
-  if(!confirm('Remover pedido da fila?'))return;
   const p=pedidos.find(x=>x.uid===uid);
-  if(p&&p._fbKey && !await confirmarOperacao(fbRemoverPedido(p._fbKey))) return;
+  const entregue=p&&p.status==='pronto';
+  if(!confirm(entregue?'Pedido entregue? Ele sai da fila e entra no relatório de vendas.':'Remover da fila sem entregar?\nNo relatório ele conta como CANCELADO (não soma nas vendas).'))return;
+  if(p&&p._fbKey && !await confirmarOperacao(fbArquivar([p._fbKey],entregue?'entregue':'cancelado'))) return;
   pedidos=pedidos.filter(x=>x.uid!==uid);
   if(timers[uid])clearInterval(timers[uid]);
   renderBoard();
 }
 
 async function limparProntos(){
-  if(!confirm('Remover todos os pedidos prontos?'))return;
+  if(!confirm('Todos os prontos foram entregues? Eles saem da fila e entram no relatório de vendas.'))return;
   if(!await confirmarOperacao(fbLimparProntos(pedidos))) return;
   pedidos.filter(p=>p.status==='pronto').forEach(p=>{if(timers[p.uid])clearInterval(timers[p.uid]);});
   pedidos=pedidos.filter(p=>p.status!=='pronto');
@@ -530,8 +537,10 @@ async function cancelarHistorico(uid) {
     var lista = JSON.parse(localStorage.getItem(k) || '[]');
     var p = lista.find(function(x) { return x.uid === uid; });
     if (p) {
-      if (p._fbKey && !await confirmarOperacao(fbAtualizarStatus(p._fbKey, 'cancelado'))) return;
+      /* ainda na fila: vai para o histórico como cancelado; já entregue: só troca o status lá */
+      if (p._fbKey && !await confirmarOperacao(BRUTOS[p._fbKey] ? fbArquivar([p._fbKey], 'cancelado') : PB_HIST.marcar(DB, p, p._fbKey, 'cancelado'))) return;
       p.status = 'cancelado';
+      pedidos = pedidos.filter(function(x) { return x.uid !== uid; });
       localStorage.setItem(k, JSON.stringify(lista));
     }
   } catch(e) {}
@@ -546,7 +555,7 @@ async function excluirHistorico(uid) {
   try {
     var lista = JSON.parse(localStorage.getItem(k) || '[]');
     var p = lista.find(function(x) { return x.uid === uid; });
-    if (p && p._fbKey && !await confirmarOperacao(fbRemoverPedido(p._fbKey))) return;
+    if (p && p._fbKey && !await confirmarOperacao(PB_HIST.apagar(DB, p, p._fbKey))) return;
     lista = lista.filter(function(x) { return x.uid !== uid; });
     localStorage.setItem(k, JSON.stringify(lista));
     // Remove from active queue too
